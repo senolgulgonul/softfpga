@@ -338,6 +338,17 @@ The Examples menu is grouped, and each example is two files (`name.v`, `name.cst
 **VGA 640x480** (25 MHz clock): the same three designs with the standard timing,
 `vga640_bars`, `vga640_ball` and `vga640_pong` (UART at 115200 baud).
 
+**RISC-V** (1 MHz clock; open the UART tab)
+
+| Example         | Demonstrates                                                         |
+| --------------- | -------------------------------------------------------------------- |
+| picorv32_primes | The PicoRV32 processor searches for prime numbers and prints them    |
+
+The processor is a real RISC-V core in its small RV32E configuration (16 registers, no
+multiplier). The program is in a ROM made of LUTs and uses registers only, because the
+design has no RAM. It takes about 2500 LUTs, so synthesis takes longer than for the other
+examples.
+
 With the iCEBreaker selected, the menu lists its examples instead:
 
 | Example         | Demonstrates                                                |
@@ -503,7 +514,7 @@ the pin constraints, and the habit of checking the design with a logic analyzer.
   title   = {softfpga: A browser-based iCE40 FPGA emulator},
   year    = {2026},
   url     = {https://github.com/senolgulgonul/softfpga},
-  version = {2.36}
+  version = {2.37}
 }
 ```
 
@@ -519,6 +530,9 @@ The iCEBreaker is an open-hardware board by [1BitSquared](https://1bitsquared.co
 The `full_adder_1bit` and `cmp_1bit` examples are from
 [icebreaker-verilog-examples](https://codeberg.org/icebreaker-fpga/icebreaker-verilog-examples)
 by Albin Söderqvist (ISC license), included unchanged with their license text.
+
+The RISC-V core in `picorv32_primes` is [PicoRV32](https://github.com/YosysHQ/picorv32) by
+Claire Xenia Wolf (ISC license, kept in the source).
 
 The editor is [CodeMirror 6](https://codemirror.net/) by Marijn Haverbeke and others (MIT license).
 
