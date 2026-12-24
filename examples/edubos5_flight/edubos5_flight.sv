@@ -2,13 +2,15 @@
 // From https://github.com/chili-chips/eduBOS5 (1.labs/02.HDMI123/LAB_7)
 // Copyright (c) 2022-2026 Chili.CHIPS, SPDX-License-Identifier: BSD-3-Clause (see LICENSE.txt)
 //
-// softfpga board, 25 MHz clock. Press Run, open the VGA tab and play with the keyboard:
-//   arrow up or w   fly up       r   start again
+// softfpga board, 1 MHz clock. Press Run, open the VGA tab and play with the keyboard:
+//   arrow up   fly up (the ball falls by itself)       r   start again
 // Fly the ball through the gap of the pipe. Red means that you hit it. The LEDs are the wings.
 // A hint: press once when the pipe appears, and again when it is halfway to the ball.
 //
 // Changed for softfpga: the lab sends its picture to HDMI. Its hdmi_backend is replaced by one
 // that drives VGA pins, hdmi_pkg got the 640 x 480 mode, and "board" connects pins and keys.
+// The game computes in 640 x 480, and every 4th pixel of every 4th line goes to the monitor:
+// 160 x 120, so a frame takes 25 000 clocks and not 420 000: 40 frames per second at 1 MHz.
 // The game itself, the module "top" at the end, is unchanged.
 
 // ──── hdmi_pkg.sv ────
@@ -148,14 +150,14 @@ endpackage : hdmi_pkg
 // -----------------------------------------------------------------------------
 
 module board (
-  input  logic       clk,            // 25 MHz
-  input  logic       rx,             // keyboard, 115200 baud
+  input  logic       clk,            // 1 MHz
+  input  logic       rx,             // keyboard, 9600 baud
   output logic       hsync, vsync,
   output logic [1:0] r, g, b,
   output logic [5:0] led
 );
   // keyboard receiver: a byte is ready when its stop bit has come
-  localparam int BIT = 25_000_000 / 115_200;
+  localparam int BIT = 1_000_000 / 9_600;
   logic       busy = 0;
   logic [7:0] clocks = '0;
   logic [3:0] bitno = '0;
@@ -178,12 +180,12 @@ module board (
   end
 
   // a key works like a short press of a button: a little longer than one frame
-  logic [18:0] hold = '0;
+  logic [14:0] hold = '0;
   logic [1:0]  btn = '0;             // [0] S1: start again   [1] S2: fly up
   always_ff @(posedge clk)
-    if (ready && (key == "A" || key == "w" || key == "r")) begin       // arrow up is ESC [ A
+    if (ready && (key == "A" || key == "r")) begin       // arrow up is ESC [ A
       btn  <= (key == "r") ? 2'b01 : 2'b10;
-      hold <= 19'd450_000;
+      hold <= 15'd27_000;
     end else if (hold != 0) hold <= hold - 1'b1;
     else btn <= '0;
 
@@ -197,8 +199,8 @@ module board (
   );
 endmodule
 
-// In place of the lab's HDMI back end: the same ports and the same timing of x, y, pix and
-// frame_done, but VGA signals on the outputs, two bits per color.
+// In place of the lab's HDMI back end: the same ports, but VGA signals on the outputs, two bits
+// per color. It counts 160 x 120 pixels (200 x 125 with the pauses) and gives x and y times 4.
 module hdmi_backend
   import hdmi_pkg::*;
 #(
@@ -214,28 +216,30 @@ module hdmi_backend
   output logic [2:0] hdmi_dat_p,     // red, green, blue: the high bits
   output logic [2:0] hdmi_dat_n      // and the low bits
 );
-  localparam vmode_t T = vmode(MODE);
-
   logic [1:0] ok = '0;               // a short reset after power-up
   assign clk_pix = clk_27;
   assign srst_n  = ok[1];
   always_ff @(posedge clk_pix) ok <= {ok[0], 1'b1};
 
-  wire line_end = (x == T.h.total - 1'b1);
+  logic [7:0] col;                   // 0-159 visible, up to 199
+  logic [6:0] row;                   // 0-119 visible, up to 124
+  assign x = {2'b00, col, 2'b00};
+  assign y = {3'b000, row, 2'b00};
+
   always_ff @(posedge clk_pix)
     if (!srst_n) begin
-      x <= '0;
-      y <= '0;
+      col <= '0;
+      row <= '0;
       frame_done <= 0;
       {hdmi_clk_p, hdmi_clk_n} <= 2'b11;
       {hdmi_dat_p, hdmi_dat_n} <= '0;
     end else begin
-      x <= line_end ? '0 : x + 1'b1;
-      if (line_end) y <= (y == T.v.total - 1'b1) ? '0 : y + 1'b1;
-      frame_done <= (x == 0) && (y == T.v.active);
-      hdmi_clk_p <= ~((x >= T.h.active + T.h.front) && (x < T.h.active + T.h.front + T.h.sync));
-      hdmi_clk_n <= ~((y >= T.v.active + T.v.front) && (y < T.v.active + T.v.front + T.v.sync));
-      if ((x < T.h.active) && (y < T.v.active)) begin
+      col <= (col == 199) ? '0 : col + 1'b1;
+      if (col == 199) row <= (row == 124) ? '0 : row + 1'b1;
+      frame_done <= (col == 0) && (row == 120);
+      hdmi_clk_p <= !(col >= 168 && col < 184);
+      hdmi_clk_n <= !(row >= 121 && row < 123);
+      if (col < 160 && row < 120) begin
         hdmi_dat_p <= {pix.r[7], pix.g[7], pix.b[7]};
         hdmi_dat_n <= {pix.r[6], pix.g[6], pix.b[6]};
       end else
