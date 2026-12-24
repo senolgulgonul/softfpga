@@ -5,13 +5,14 @@
 // softfpga board, 1 MHz clock. Press Run, open the VGA tab and play with the keyboard:
 //   arrow up   fly up (the ball falls by itself)       r   start again
 // Fly the ball through the gap of the pipe. Red means that you hit it. The LEDs are the wings.
-// A hint: press once when the pipe appears, and again when it is halfway to the ball.
+// A hint: press once when the pipe is halfway between the right edge and the ball.
 //
 // Changed for softfpga: the lab sends its picture to HDMI. Its hdmi_backend is replaced by one
 // that drives VGA pins, hdmi_pkg got the 640 x 480 mode, and "board" connects pins and keys.
 // The game computes in 640 x 480, and every 4th pixel of every 4th line goes to the monitor:
 // 160 x 120, so a frame takes 25 000 clocks and not 420 000: 40 frames per second at 1 MHz.
-// The game itself, the module "top" at the end, is unchanged.
+// The game itself is the module "top" at the end. Three of its numbers are changed, because the
+// lab is made for a screen of 720 lines: a smaller ball, a slower pipe and a higher jump.
 
 // ──── hdmi_pkg.sv ────
 // SPDX-FileCopyrightText: 2022-2026 Chili.CHIPS
@@ -283,16 +284,16 @@ module top
 
   // the ball: its centre is at BALL_X, ball_y
   localparam int BALL_X = HA / 2;
-  localparam int BALL_R = 50;  // radius
+  localparam int BALL_R = 30;  // radius (softfpga: was 50)
   localparam int TOP = 60;  // the highest ball_y
   localparam int GROUND = VA - 60;  // the lowest ball_y
   localparam int BALL_STEP = 3;  // speed: pixels per frame
-  localparam int JUMP = 100;  // S2 lifts the ball this far above where it is
+  localparam int JUMP = 130;  // (softfpga: was 100) S2 lifts the ball this far above where it is
 
   // the pipe: PIPE_W wide, its left edge at pipe_x; the ball passes through
   // its gap, from GAP_TOP down to GAP_BOT
   localparam int PIPE_W = 40;
-  localparam int PIPE_STEP = 6;  // speed: pixels per frame
+  localparam int PIPE_STEP = 4;  // speed: pixels per frame (softfpga: was 6)
   localparam int GAP_TOP = VA - 270;
   localparam int GAP_BOT = VA - 100;
 
