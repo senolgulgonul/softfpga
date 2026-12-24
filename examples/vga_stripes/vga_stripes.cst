@@ -1,0 +1,11 @@
+IO_LOC "clk" 16;
+
+// VGA connector
+IO_LOC "hsync" 19;
+IO_LOC "vsync" 20;
+IO_LOC "r[0]" 21;
+IO_LOC "r[1]" 22;
+IO_LOC "g[0]" 23;
+IO_LOC "g[1]" 24;
+IO_LOC "b[0]" 25;
+IO_LOC "b[1]" 26;
