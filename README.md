@@ -312,9 +312,9 @@ The colors must be 0 outside the visible part.
 The **Schematic** tab of the bottom panel draws the circuit that synthesis made of
 your design, the same way VeriSim does:
 
-- **Gates** — AND, OR and NOT gates and flip-flops.
 - **RTL** — word-level blocks (adders, comparators, multiplexers, registers), with
-  the module hierarchy kept.
+  the module hierarchy kept. This view opens first.
+- **Gates** — AND, OR and NOT gates and flip-flops.
 - **Chip** — the chip's own cells: the netlist Synthesize made and the board runs.
   On the iCE40 boards `SB_LUT4`, `SB_CARRY` and `SB_DFF…`; on the Tang Nano 9K
   `LUT1`–`LUT4`, `ALU` carry chains, `MUX2_LUT5`… and `DFF…`, the cells Gowin EDA
@@ -324,11 +324,13 @@ Scroll zooms, drag pans, double-click fits the drawing into the panel. For a lar
 workspace, **⤢ Enlarge** (top right of the bottom panel) makes the panel fill the
 window below the toolbar, for the Console and the Logic analyzer as well; Esc or
 **⤡ Restore** brings the normal layout back. **↗ New window** opens the drawing in
-its own browser tab, with the same zoom and pan, from where it can be saved or printed. The drawing
+its own browser tab, with the same zoom and pan, from where it can be printed. **Save SVG** saves it as a
+vector file (`name_rtl.svg`). The drawing
 is made after each successful Synthesize; the bar shows how many cells of each
 kind the circuit has. softfpga and VeriSim use the same Yosys release, the same
 scripts and the same drawing libraries, so the same design gives the same
-schematic in both. Gates and RTL are readable views of the same logic; Chip is the
+schematic in both. A large design can keep the page busy for minutes in Gates or Chip; if
+the browser stops the drawing, the tab says so and a view button tries again. Gates and RTL are readable views of the same logic; Chip is the
 netlist the emulator runs.
 
 ---
@@ -596,7 +598,7 @@ the pin constraints, and the habit of checking the design with a logic analyzer.
   title   = {softfpga: A browser-based iCE40 FPGA emulator},
   year    = {2026},
   url     = {https://github.com/senolgulgonul/softfpga},
-  version = {2.38}
+  version = {2.39}
 }
 ```
 

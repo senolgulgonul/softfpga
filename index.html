@@ -462,7 +462,7 @@ button.file-tab.active {
 
 <header>
   <div class="logo">soft<span>fpga</span></div>
-  <span class="ver">v2.38</span>
+  <span class="ver">v2.39</span>
   <span style="font-size:11px;color:var(--muted)"><span class="status-dot" id="sdot"></span><span id="stxt">idle</span></span>
 </header>
 
@@ -538,8 +538,8 @@ button.file-tab.active {
       </div>
       <div class="la-pane" id="syn-pane" style="display:none">
         <div class="la-bar">
-          <span class="syn-seg"><button id="syn-gates" class="on" onclick="synSetMode('gates')" title="AND / OR / NOT gates and flip-flops">Gates</button><button id="syn-rtl" onclick="synSetMode('rtl')" title="Word-level blocks: adders, muxes, registers">RTL</button><button id="syn-chip" onclick="synSetMode('chip')" title="The chip's own cells, the netlist the board runs: LUTs, ALUs, flip-flops">Chip</button></span>
-          <button onclick="synOpenWindow()" title="Open this drawing in a new browser tab">↗ New window</button>
+          <span class="syn-seg"><button id="syn-rtl" class="on" onclick="synSetMode('rtl')" title="Word-level blocks: adders, muxes, registers">RTL</button><button id="syn-gates" onclick="synSetMode('gates')" title="AND / OR / NOT gates and flip-flops">Gates</button><button id="syn-chip" onclick="synSetMode('chip')" title="The chip's own cells, the netlist the board runs: LUTs, ALUs, flip-flops">Chip</button></span>
+          <button onclick="synOpenWindow()" title="Open this drawing in a new browser tab">↗ New window</button><button onclick="synSaveSvg()" title="Save this drawing as an SVG file, for a report or a slide">Save SVG</button>
           <span id="syn-stat" class="la-read"></span>
           <span class="la-hint">scroll = zoom · drag = pan · double-click = fit</span>
         </div>
@@ -3655,7 +3655,7 @@ const SYN_VIEW = {
   rtl:   'read_verilog design.v\nprep -auto-top\nwrite_json out.json\n',
 };
 const syn = {
-  mode: 'gates',
+  mode: 'rtl',                      // the fewest blocks, close to the source
   src: null,                        // the Verilog of the last successful synthesis
   cache: { gates: null, rtl: null, chip: null },// drawing per mode: { svg, stat } or { error }
   chip: null,                       // { json, name }: the netlist of the last synthesis, and its chip
@@ -3673,6 +3673,7 @@ function synSetSource(src, chip) {
 }
 window.synSetMode = function(m) {
   syn.mode = m === 'rtl' || m === 'chip' ? m : 'gates';
+  if (syn.cache[syn.mode] && syn.cache[syn.mode].error) syn.cache[syn.mode] = null;      // pressing the view again is another try
   synRender();
 }
 
@@ -3701,6 +3702,36 @@ function synShow(res) {
   syn.svg = area.querySelector('svg');
   if (syn.svg) { syn.svg.style.transformOrigin = '0 0'; synFit(); }
   synStat(res.stat);
+}
+
+// Lay out and draw a netlist. The layout runs in the page, which stands still meanwhile, so for a
+// large design it can fail (memory) or be stopped (the browser offers it) without telling us.
+// A timer finds that out: it cannot run while the layout runs. If it does run, second after
+// second, and there is no drawing, the layout is dead.
+function synLayout(netlist) {
+  return new Promise((resolve, reject) => {
+    let ticks = 0, last = performance.now();
+    const end = (f, x) => { clearInterval(timer); window.removeEventListener('error', failed); f(x); };
+    const hint = '\n\nA large design may be too much for this view. RTL has the fewest blocks. Press a view button to try again.';
+    const failed = (e) => { if (!/index\.html/.test(e.filename || '')) end(reject, new Error('The drawing failed: ' + (e.message || 'unknown error') + hint)); };
+    const timer = setInterval(() => {
+      const now = performance.now();
+      ticks = now - last < 1600 ? ticks + 1 : 0; last = now;
+      if (ticks >= 4) end(reject, new Error('The drawing stopped before it was finished.' + hint));
+    }, 1000);
+    window.addEventListener('error', failed);
+    Promise.resolve().then(() => netlistsvg.render(netlistsvg.digitalSkin, netlist)).then(v => end(resolve, v), e => end(reject, new Error(((e && e.message) || String(e)) + hint)));
+  });
+}
+
+window.synSaveSvg = function() {
+  const res = syn.src && syn.cache[syn.mode];
+  if (!res || !res.svg) { log('No schematic to save yet. Press ⚡ Synthesize first.', 'warn'); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([res.svg], { type: 'image/svg+xml' }));
+  a.download = (fnBuf.verilog || 'design.v').replace(/\.[^.]*$/, '') + '_' + syn.mode + '.svg';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
 async function synRender() {
@@ -3737,7 +3768,7 @@ async function synRender() {
       mod.cells = named;
       const one = { modules: { [top[0]]: mod } };
       const summary = Object.entries(cells).sort().map(([k, v]) => v + '×' + k).join('  ');
-      const svg = await netlistsvg.render(netlistsvg.digitalSkin, one);
+      const svg = await synLayout(one);
       res = { svg, stat: `Chip (${syn.chip.name})` + (summary ? '  ·  ' + summary : '  ·  wires only') };
     } catch (e) { res = { error: (e && e.message) || String(e) }; }
     syn.busy = false;
@@ -3776,7 +3807,7 @@ async function synRender() {
     }
     const summary = Object.entries(cells).sort().map(([k, v]) => v + '×' + k).join('  ');
     // netlistsvg changes its input, so it gets a copy
-    const svg = await netlistsvg.render(netlistsvg.digitalSkin, JSON.parse(JSON.stringify(netlist)));
+    const svg = await synLayout(JSON.parse(JSON.stringify(netlist)));
     res = { svg, stat: (mode === 'gates' ? 'Gates' : 'RTL') + (summary ? '  ·  ' + summary : '  ·  wires only') + (latch ? '   ⚠ latch inferred — check for a missing else/default' : '') };
   } catch (e) {
     const lines = logBuf.replace(/\x1b\[[0-9;]*m/g, '').split('\n').map(l => l.replace(/null/g, '').trim()).filter(l => /error/i.test(l)).slice(0, 6).join('\n');
