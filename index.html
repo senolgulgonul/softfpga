@@ -16,7 +16,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>softfpga — iCE40 FPGA Emulator</title>
+<title>softfpga — iCE40 and Gowin FPGA Emulator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -326,6 +326,12 @@ button.bmax:hover { color: var(--ink2); border-color: var(--blue); }
 #board-sel { font: inherit; font-size: 11px; text-transform: none; letter-spacing: 0; padding: 1px 4px; margin-left: 8px; border: 1px solid var(--frame); border-radius: 4px; background: var(--panel2); color: var(--ink); }
 .ex-board { padding: 6px 12px; font-size: 11px; font-weight: 700; color: var(--blue-deep); background: var(--blue-dim); border-bottom: 1px solid var(--frame); cursor: default; }
 .pcb-ice { background: linear-gradient(160deg, #1d2f6b, #141f4a); }
+.pcb-tang { background: linear-gradient(160deg, #1c1d20, #0d0e10); border-color: #000; }
+.tang-leds { justify-content: center; gap: 9px; }
+.tang-leds .led-cell { flex: 0 0 auto; }
+.led.a { background: radial-gradient(circle at 38% 32%, #6e4a12, #2e1d05); border-color: #241603; }
+.led.a.on { background: radial-gradient(circle at 38% 32%, #ffe0a0, #ff9d1a); box-shadow: 0 0 9px 1px rgba(255,160,40,.85), inset 0 1px 2px rgba(255,255,255,.4); }
+.tang-btns { display: flex; justify-content: center; gap: 40px; margin: 4px 0 2px; }
 .ice-digits { display: flex; justify-content: center; gap: 8px; }
 .ice-low { display: flex; gap: 8px; margin-top: 14px; align-items: stretch; }
 .ice-box { flex: 1; border: 1px dashed rgba(255,255,255,.28); border-radius: 7px; padding: 7px 8px 6px; display: flex; flex-direction: column; }
@@ -388,6 +394,7 @@ button.file-tab {
   padding: 5px 13px; margin: 0; border: 1px solid var(--frame); border-bottom: none;
   border-radius: 6px 6px 0 0; background: #e7eaef; box-shadow: none; cursor: pointer;
 }
+button.file-tab.ro { font-style: italic; }
 button.file-tab:hover { background: #f1f3f6; border-color: var(--frame); color: var(--ink2); }
 button.file-tab.active {
   background: var(--panel2); color: var(--ink); font-weight: 600;
@@ -455,7 +462,7 @@ button.file-tab.active {
 
 <header>
   <div class="logo">soft<span>fpga</span></div>
-  <span class="ver">v2.37</span>
+  <span class="ver">v2.38</span>
   <span style="font-size:11px;color:var(--muted)"><span class="status-dot" id="sdot"></span><span id="stxt">idle</span></span>
 </header>
 
@@ -485,6 +492,7 @@ button.file-tab.active {
     <div class="file-tabs">
       <button class="file-tab active" id="tab-verilog" onclick="setMode('verilog')" ondblclick="renameFile('verilog')" title="Design file — double-click to rename">untitled.v</button>
       <button class="file-tab" id="tab-cst" onclick="setMode('cst')" ondblclick="renameFile('cst')" title="Constraints file (pin assignment) — double-click to rename">untitled.cst</button>
+      <button class="file-tab ro" id="tab-netlist" onclick="setMode('netlist')" title="The netlist Synthesize made, as a Verilog file of the chip's cells — read-only" style="display:none">netlist.vg</button>
     </div>
     <div class="editor-wrap" id="cm-host" style="display:none"></div>
     <div class="editor-wrap" id="plain-editor">
@@ -530,7 +538,7 @@ button.file-tab.active {
       </div>
       <div class="la-pane" id="syn-pane" style="display:none">
         <div class="la-bar">
-          <span class="syn-seg"><button id="syn-gates" class="on" onclick="synSetMode('gates')" title="AND / OR / NOT gates and flip-flops">Gates</button><button id="syn-rtl" onclick="synSetMode('rtl')" title="Word-level blocks: adders, muxes, registers">RTL</button></span>
+          <span class="syn-seg"><button id="syn-gates" class="on" onclick="synSetMode('gates')" title="AND / OR / NOT gates and flip-flops">Gates</button><button id="syn-rtl" onclick="synSetMode('rtl')" title="Word-level blocks: adders, muxes, registers">RTL</button><button id="syn-chip" onclick="synSetMode('chip')" title="The chip's own cells, the netlist the board runs: LUTs, ALUs, flip-flops">Chip</button></span>
           <button onclick="synOpenWindow()" title="Open this drawing in a new browser tab">↗ New window</button>
           <span id="syn-stat" class="la-read"></span>
           <span class="la-hint">scroll = zoom · drag = pan · double-click = fit</span>
@@ -545,7 +553,7 @@ button.file-tab.active {
 
   <!-- MIDDLE: the virtual FPGA board (always present) -->
   <div class="col col-board">
-    <div class="phead"><span>FPGA Board</span><select id="board-sel" onchange="setBoard(this.value)" title="Which board to use"><option value="softfpga">softfpga board</option><option value="icebreaker">iCEBreaker</option></select><span id="io-count" style="font-weight:400;text-transform:none;color:var(--muted)"></span></div>
+    <div class="phead"><span>FPGA Board</span><select id="board-sel" onchange="setBoard(this.value)" title="Which board to use"><option value="softfpga">softfpga board</option><option value="icebreaker">iCEBreaker</option><option value="tangnano9k">Tang Nano 9K</option></select><span id="io-count" style="font-weight:400;text-transform:none;color:var(--muted)"></span></div>
     <div class="board-stage">
       <div class="pcb" id="pcb-softfpga">
         <div class="board-row-title">LEDs · pins 15 … 8</div>
@@ -573,6 +581,8 @@ button.file-tab.active {
       </div>
       <div class="pcb pcb-ice" id="pcb-icebreaker" style="display:none">
       </div>
+      <div class="pcb pcb-tang" id="pcb-tangnano9k" style="display:none">
+      </div>
     </div>
   </div>
 
@@ -582,9 +592,9 @@ button.file-tab.active {
     <div class="info-body">
       <div class="info-card">
         <h4>Device</h4>
-        <div class="info-row"><span class="k">Chip</span><span class="v">iCE40UP5K</span></div>
-        <div class="info-row"><span class="k">Logic cells</span><span class="v">5280 LUTs</span></div>
-        <div class="info-row"><span class="k">Flip-flops</span><span class="v">5280 FFs</span></div>
+        <div class="info-row"><span class="k">Chip</span><span class="v" id="dev-chip">iCE40UP5K</span></div>
+        <div class="info-row"><span class="k">Logic cells</span><span class="v" id="dev-luts">5280 LUTs</span></div>
+        <div class="info-row"><span class="k">Flip-flops</span><span class="v" id="dev-ffs">5280 FFs</span></div>
       </div>
       <div class="info-card">
         <h4>Board pins</h4>
@@ -616,6 +626,7 @@ button.file-tab.active {
 const BOARD = {
   id: 'softfpga',
   name: 'softfpga board',
+  family: 'ice40', chip: 'iCE40UP5K', lutMax: 5280, ffMax: 5280,
   cstExt: '.cst',
   clkPin: 16,
   pinInfo(pin) {
@@ -660,6 +671,7 @@ Object.entries({ 39: 'RGB LED red', 40: 'RGB LED green', 41: 'RGB LED blue',
 const ICEBREAKER = {
   id: 'icebreaker',
   name: 'iCEBreaker',
+  family: 'ice40', chip: 'iCE40UP5K', lutMax: 5280, ffMax: 5280,
   cstExt: '.pcf',
   cstName: 'icebreaker.pcf',
   clkPin: 35,
@@ -730,7 +742,82 @@ set_io -nowarn LED_GRN_N  40
 set_io -nowarn LED_BLU_N  41
 `,
 };
-const BOARDS = { softfpga: BOARD, icebreaker: ICEBREAKER };
+
+// ══════════════════════════════════════════════════════════════
+//  Tang Nano 9K  (Sipeed, Gowin GW1NR-9C, QN88P)
+//  Six LEDs and two buttons, all active low, and the 27 MHz crystal on
+//  pin 52 (1 kHz here). Pin numbers are those of Sipeed's schematic and of
+//  the constraint files in Sipeed's TangNano-9K-example repository.
+//  Synthesis uses Yosys' Gowin library, the same cells Gowin's own tools use.
+// ══════════════════════════════════════════════════════════════
+const TANG_PIN = {};
+TANG_PIN[52] = { kind: 'clk', bit: 0, dir: 'input', label: 'clock (27 MHz crystal on the real board)' };
+[10, 11, 13, 14, 15, 16].forEach((p, i) => { TANG_PIN[p] = { kind: 'led', bit: i, dir: 'output', low: true, label: `LED${i} (lit at 0)` }; });
+// S1 is pin 4 and S2 pin 3: the switches S1 and S2 in Sipeed's schematic (revision 6202,
+// "Fixed the silkscreen of S1 and S2"). The schematic's net names, PIN3_..._BUTTON_S1 and
+// PIN4_..._JTAG_SEL_S2, still carry the old labels.
+TANG_PIN[4] = { kind: 'btn', bit: 0, dir: 'input', low: true, label: 'button S1 (0 when pressed)' };
+TANG_PIN[3] = { kind: 'btn', bit: 1, dir: 'input', low: true, label: 'button S2 (0 when pressed)' };
+// Every other user pin of the board (Sipeed's pinout and schematic): the two 24-pin
+// headers, the USB serial and the SPI flash. softfpga does not draw them, but a design
+// may use them and the logic analyzer shows them. An input on such a pin reads 1, as
+// the pin's pull-up holds it (PULL_MODE=UP, the Gowin default).
+Object.entries({
+  // left header
+  38: 'IOB31B · TF_CS', 37: 'IOB31A · TF_MOSI', 36: 'IOB29B · TF_SCLK', 39: 'IOB33A · TF_MISO',
+  25: 'IOB8A', 26: 'IOB8B', 27: 'IOB11A', 28: 'IOB11B', 29: 'IOB13A', 30: 'IOB13B',
+  33: 'IOB23A · RGB_DE', 34: 'IOB23B · RGB_VS', 40: 'IOB33B · RGB_HS', 35: 'IOB29A · RGB_CK',
+  41: 'IOB41A · RGB_B7', 42: 'IOB41B · RGB_B6', 51: 'IOR17B · RGB_B5', 53: 'IOR15B · RGB_B4',
+  54: 'IOR15A · RGB_B3', 55: 'IOR14B · RGB_G7', 56: 'IOR14A · RGB_G6', 57: 'IOR13A · RGB_G5',
+  68: 'IOT42B · RGB_G4 · HDMI_CKN', 69: 'IOT42A · RGB_G3 · HDMI_CKP',
+  // right header
+  63: 'IOR5A · RGB_INIT', 86: 'IOT8A · RGB_BL', 85: 'IOT8B', 84: 'IOT10A', 83: 'IOT10B',
+  82: 'IOT11A', 81: 'IOT11B', 80: 'IOT12A', 79: 'IOT12B',
+  77: 'IOT37A · SPILCD_MO', 76: 'IOT37B · SPILCD_CK',
+  75: 'IOT38A · RGB_R3 · HDMI_D2P', 74: 'IOT38B · RGB_R4 · HDMI_D2N', 73: 'IOT39A · RGB_R5 · HDMI_D1P',
+  72: 'IOT39B · RGB_R6 · HDMI_D1N', 71: 'IOT41A · RGB_R7 · HDMI_D0P', 70: 'IOT41B · RGB_G2 · HDMI_D0N',
+  48: 'IOR24B · SPILCD_CS', 49: 'IOR24A · SPILCD_RS', 31: 'IOB15A · RGB_INIT', 32: 'IOB15B · RGB_INIT',
+  // on the board, not on a header
+  47: 'IOB43B · SPILCD_EN',
+  59: 'IOR12B · SPI flash clock', 60: 'IOR12A · SPI flash CS', 61: 'IOR11B · SPI flash MOSI', 62: 'IOR11A · SPI flash MISO' })
+  .forEach(([p, label]) => { TANG_PIN[p] = { kind: 'pin', bit: 0, label: label + ' (not drawn)' }; });
+TANG_PIN[17] = { kind: 'tx', bit: 0, dir: 'output', label: 'UART TX (USB serial, to the terminal)' };
+TANG_PIN[18] = { kind: 'rx', bit: 0, dir: 'input', label: 'UART RX (USB serial, from the terminal)' };
+
+const TANGNANO9K = {
+  id: 'tangnano9k',
+  name: 'Tang Nano 9K',
+  family: 'gowin', chip: 'GW1NR-9C', lutMax: 8640, ffMax: 6480,
+  cstExt: '.cst',
+  cstName: 'tangnano9k.cst',
+  clkPin: 52,
+  uart: { tx: 17, rx: 18 },
+  pinInfo(pin) { return TANG_PIN[pin] || null; },
+  pinHelp: 'clock 52 · LED0-LED5 10 11 13 14 15 16 · S1 4 · S2 3 · UART TX 17, RX 18 · header pins 25-42, 48-57, 63, 68-86',
+  pullUp: true,                 // an input on a pin that is not drawn reads 1
+  // A new design starts from this file: every pin of the board, commented out, as in Gowin IDE
+  // one line per port bit. Remove the // in front of the lines the design needs.
+  cstDefault: `// Tang Nano 9K pins. softfpga runs the clock at 1 kHz; the real board has a 27 MHz crystal.
+// Remove the // in front of the lines your design needs, and use your own port names.
+// The same file works in Gowin IDE.
+//
+// IO_LOC "clk"    52;   // clock
+//
+// IO_LOC "led[0]" 10;   // LED0, lit at 0
+// IO_LOC "led[1]" 11;   // LED1
+// IO_LOC "led[2]" 13;   // LED2
+// IO_LOC "led[3]" 14;   // LED3
+// IO_LOC "led[4]" 15;   // LED4
+// IO_LOC "led[5]" 16;   // LED5
+//
+// IO_LOC "btn1"    4;   // button S1, 0 while pressed
+// IO_LOC "btn2"    3;   // button S2, 0 while pressed
+//
+// IO_LOC "uart_tx" 17;  // USB serial, connected to the UART tab
+// IO_LOC "uart_rx" 18;
+`,
+};
+const BOARDS = { softfpga: BOARD, icebreaker: ICEBREAKER, tangnano9k: TANGNANO9K };
 
 // ══════════════════════════════════════════════════════════════
 //  CONSTRAINTS  (the .cst file)
@@ -833,9 +920,14 @@ function placeAndRoute(netlist, constraintText, board) {
 //  Flip-flops are edge-driven: each one samples when ITS clock net
 //  has an edge, so derived clocks and buttons-as-clocks work too.
 // ══════════════════════════════════════════════════════════════
+// LUTs of a netlist, without the tables that stand for a Gowin ALU or wide-LUT mux
+// (those are counted as the cells they are).
+function lutCount(nl) { return (nl.luts || []).filter(l => !l.cell).length; }
+
 class ICE40Emu {
   constructor(nl) {
-    if ((nl.luts||[]).length > 5280) throw new Error(`LUT count ${nl.luts.length} > 5280 (iCE40UP5K)`);
+    this.lutMax = nl.lutMax || 5280;
+    if (lutCount(nl) > this.lutMax) throw new Error(`LUT count ${lutCount(nl)} > ${this.lutMax} (${nl.chip || 'iCE40UP5K'})`);
     this.luts    = nl.luts    || [];
     this.ffs     = nl.ffs     || [];
     this.ios     = nl.ios     || [];
@@ -922,7 +1014,8 @@ class ICE40Emu {
         const sr = ff.sr_net ? this.rd(ff.sr_net) : 0;
         const d  = this.rd(ff.d_net);
         if (ff.sr_async)          return sr ? ff.sr_val : (en ? d : q);
-        if (ff.e_net && ff.sr_net) return en ? (sr ? ff.sr_val : d) : q;   // SB_DFFESR/ESS: enable gates the sync reset
+        if (ff.e_net && ff.sr_net && !ff.sr_first) return en ? (sr ? ff.sr_val : d) : q;   // SB_DFFESR/ESS: enable gates the sync reset
+        // Gowin DFFRE/DFFSE (sr_first): the sync reset/set acts whether or not the enable is on
         return sr ? ff.sr_val : (en ? d : q);
       });
       fire.forEach((ff, k) => { const qn = this._q(ff); if (this.rd(qn) !== next[k]) { this.nets[qn] = next[k]; changed = true; } });
@@ -961,7 +1054,7 @@ class ICE40Emu {
     this.prevClk = this.ffs.map(ff => this.rd(this._c(ff)));        // no edge at power-up
     this.propagate();
   }
-  util()        { return (this.luts.length/5280*100).toFixed(1); }
+  util()        { return (lutCount(this)/this.lutMax*100).toFixed(1); }
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -970,7 +1063,8 @@ class ICE40Emu {
 //  Handles: SB_LUT4 → lut, SB_CARRY → carry, SB_DFF* → ff,
 //           top-level ports → ports (pins are assigned later, by Place & Route)
 // ══════════════════════════════════════════════════════════════
-function yosysJsonToNetlist(yj) {
+function yosysJsonToNetlist(yj, family) {
+  family = family || 'ice40';
   // Find the user's top module: the one Yosys marked as top, else one named
   // 'top', else the module with the most cells.
   const allMods = Object.entries(yj.modules || {});
@@ -1024,7 +1118,15 @@ function yosysJsonToNetlist(yj) {
     }
   }
 
+  // Gowin netlists drive constants from GND and VCC cells.
+  const constBit = {};
+  for (const cell of Object.values(cells)) {
+    if (cell.type === 'GND') for (const b of (cell.connections.G || [])) constBit[b] = 'const0';
+    if (cell.type === 'VCC') for (const b of (cell.connections.V || [])) constBit[b] = 'const1';
+  }
+
   function bname(bit) {
+    if (typeof bit === 'number' && constBit[bit]) return constBit[bit];
     if (bit === '0' || bit === 0) return 'const0';
     if (bit === '1' || bit === 1) return 'const1';
     if (bit === 'x' || bit === 'z') return 'const0';
@@ -1057,10 +1159,95 @@ function yosysJsonToNetlist(yj) {
 
   const luts = [], ffs = [], carries = [], unsupported = {};
   const pin = (cell, p) => { const b = (cell.connections[p]||[])[0]; return b==null ? 'const0' : bname(b); };
+  const outNet = (cell, p, cname) => { const b = (cell.connections[p] || [])[0]; return b == null ? null : bname(b); };
+  const gowin = { alu: 0, mux: 0, inv: 0 };
+
+  // A parameter as a number: Yosys writes "1000" (binary digits) or a plain number.
+  const num = (raw, dflt) => {
+    if (raw === undefined || raw === null) return dflt;
+    const t = String(raw);
+    if (/^[01]+$/.test(t) && t.length > 1) return parseInt(t, 2);
+    if (/^[01x]+$/.test(t)) return parseInt(t.replace(/x/g, '0'), 2);
+    return parseLutInit(raw);
+  };
+  // A 4-input table from a function of (I0, I1, I2, I3).
+  const table = (f) => { let tt = 0; for (let a = 0; a < 16; a++) if (f(a & 1, (a >> 1) & 1, (a >> 2) & 1, (a >> 3) & 1)) tt |= 1 << a; return tt; };
+  // Gowin ALU (Yosys techlibs/gowin/cells_sim.v): SUM = S ^ CIN, COUT = S ? CIN : C,
+  // with S and C set by ALU_MODE.
+  const ALU_SC = [
+    (i0, i1, i3) => [i0 ^ i1, i0],                      // 0 ADD
+    (i0, i1, i3) => [i0 ^ (1 - i1), i0],                // 1 SUB
+    (i0, i1, i3) => [i3 ? i0 ^ i1 : i0 ^ (1 - i1), i0], // 2 ADDSUB
+    (i0, i1, i3) => [i0 ^ (1 - i1), 1],                 // 3 NE
+    (i0, i1, i3) => [i0 ^ (1 - i1), i0],                // 4 GE
+    (i0, i1, i3) => [(1 - i0) ^ i1, i1],                // 5 LE
+    (i0, i1, i3) => [i0, 0],                            // 6 CUP
+    (i0, i1, i3) => [1 - i0, 1],                        // 7 CDN
+    (i0, i1, i3) => [i3 ? i0 : 1 - i0, i0],             // 8 CUPCDN
+    (i0, i1, i3) => [(i0 & i1) ^ i3, i0 & i1],          // 9 MULT
+  ];
+
+  // Gowin cells → the emulator's LUTs and flip-flops. Returns false for a cell it does not know.
+  function gowinCell(cname, cell) {
+    const t = cell.type;
+    let m;
+    if (t === 'GND' || t === 'VCC') return true;                       // constants, handled by bname
+    if ((m = t.match(/^LUT([1-4])$/))) {
+      const k = Number(m[1]), ins = ['I0', 'I1', 'I2', 'I3'].map((p, i) => i < k ? pin(cell, p) : 'const0');
+      luts.push({ id: cname, inputs: ins, truth_table: num(cell.parameters?.INIT, 0) & ((1 << (1 << k)) - 1),
+                  out: outNet(cell, 'F') || `lut_out_${cname}` });
+      return true;
+    }
+    if (t === 'INV') {
+      gowin.inv++;
+      luts.push({ id: cname, inputs: [pin(cell, 'I'), 'const0', 'const0', 'const0'], truth_table: 1, out: outNet(cell, 'O') || `inv_out_${cname}`, comment: 'INV' });
+      return true;
+    }
+    if (/^MUX2(_LUT[5-8])?$/.test(t)) {                                  // O = S0 ? I1 : I0
+      gowin.mux++;
+      luts.push({ id: cname, cell: t, comment: `${t}: O = S0 ? I1 : I0`, inputs: [pin(cell, 'I0'), pin(cell, 'I1'), pin(cell, 'S0'), 'const0'],
+                  truth_table: table((i0, i1, s) => s ? i1 : i0), out: outNet(cell, 'O') || `mux_out_${cname}` });
+      return true;
+    }
+    if (t === 'ALU') {
+      const mode = num(cell.parameters?.ALU_MODE, 0), sc = ALU_SC[mode];
+      if (!sc) { unsupported[`ALU (ALU_MODE=${mode})`] = (unsupported[`ALU (ALU_MODE=${mode})`] || 0) + 1; return true; }
+      gowin.alu++;
+      const ins = [pin(cell, 'I0'), pin(cell, 'I1'), pin(cell, 'I3'), pin(cell, 'CIN')];
+      const sum = outNet(cell, 'SUM'), cout = outNet(cell, 'COUT');
+      if (sum)  luts.push({ id: cname + '.SUM',  cell: 'ALU', comment: `ALU mode ${mode}: SUM`,  inputs: ins, out: sum,
+                            truth_table: table((i0, i1, i3, ci) => sc(i0, i1, i3)[0] ^ ci) });
+      if (cout) luts.push({ id: cname + '.COUT', cell: 'ALU', comment: `ALU mode ${mode}: COUT`, inputs: ins, out: cout,
+                            truth_table: table((i0, i1, i3, ci) => { const [S, C] = sc(i0, i1, i3); return S ? ci : C; }) });
+      return true;
+    }
+    // DFF[N][S|R|P|C][E]: N = falling edge; S/R = synchronous set/reset, P/C = asynchronous
+    // preset/clear; E = clock enable. Set and preset types start at 1 unless INIT says otherwise.
+    if ((m = t.match(/^DFF(N?)([SRPC]?)(E?)$/))) {
+      const qn = outNet(cell, 'Q');
+      const ff = { id: cname, type: t, d_net: pin(cell, 'D'), q_net: qn || `ff_q_${cname}`, c_net: pin(cell, 'CLK'),
+                   init: num(cell.parameters?.INIT, m[2] === 'S' || m[2] === 'P' ? 1 : 0) & 1 };
+      if (m[1]) ff.neg = true;
+      if (m[3]) ff.e_net = pin(cell, 'CE');
+      if (m[2]) {
+        ff.sr_net = pin(cell, { S: 'SET', R: 'RESET', P: 'PRESET', C: 'CLEAR' }[m[2]]);
+        ff.sr_val = m[2] === 'S' || m[2] === 'P' ? 1 : 0;
+        if (m[2] === 'P' || m[2] === 'C') ff.sr_async = true;
+        else ff.sr_first = true;
+      }
+      ffs.push(ff);
+      return true;
+    }
+    return false;
+  }
 
   for (const [cname, cell] of Object.entries(cells)) {
     const t = cell.type;
     if (t === '$scopeinfo') continue;               // bookkeeping cell, not hardware
+    if (family === 'gowin') {
+      if (!gowinCell(cname, cell)) unsupported[t] = (unsupported[t] || 0) + 1;
+      continue;
+    }
     if (t === 'SB_LUT4') {
       // LUTs — keyed by OUTPUT NET so downstream cells can read them.
       const raw = cell.parameters?.LUT_INIT ?? cell.parameters?.lut_init ?? '0';
@@ -1112,8 +1299,13 @@ function yosysJsonToNetlist(yj) {
     }
   }
 
-  log(`Converted: ${luts.length} LUTs · ${carries.length} carries · ${ffs.length} FFs · ${plist.length} port bits`, 'ok');
-  return { top: modName, luts, ffs, carries, ports: plist, ios: [], inputs: [] };
+  if (family === 'gowin') {
+    const nLut = luts.filter(l => !l.cell).length;
+    log(`Converted: ${nLut} LUTs${gowin.alu ? ` · ${gowin.alu} ALUs` : ''}${gowin.mux ? ` · ${gowin.mux} MUX2` : ''} · ${ffs.length} FFs · ${plist.length} port bits`, 'ok');
+  } else {
+    log(`Converted: ${luts.length} LUTs · ${carries.length} carries · ${ffs.length} FFs · ${plist.length} port bits`, 'ok');
+  }
+  return { top: modName, family, luts, ffs, carries, alus: gowin.alu, muxes: gowin.mux, ports: plist, ios: [], inputs: [] };
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -1128,8 +1320,16 @@ let yosysRun = null, synBusy = false, yosysReady = false;
 // VeriSim uses, so both tools draw the same circuit for the same design. The unpinned
 // "latest" build changes without notice and has grown to 79 MB.
 const YOSYS_VERSION = '0.66.1164';
-// The same script shape as VeriSim, with the iCE40 mapping in place of `synth`.
-const SYN_SCRIPT = 'synth_ice40 -nocarry -nobram -flatten; delete t:$scopeinfo; write_json out.json';
+// The same script shape as VeriSim, with the chip's mapping in place of `synth`.
+// The same netlist as a Verilog file of the chip's cells, written the way Gowin EDA writes
+// its .vg: one instance per cell, parameters as defparam, generated names as genN.
+const NETLIST_V = 'write_verilog -noattr -simple-lhs -defparam -renameprefix gen netlist.v';
+const SYN_SCRIPTS = {
+  ice40: 'synth_ice40 -nocarry -nobram -flatten; delete t:$scopeinfo; write_json out.json; ' + NETLIST_V,
+  // Tang Nano 9K: LUTs, ALU carry chains, wide-LUT muxes and flip-flops, the cells Gowin's own
+  // synthesis uses too. Block RAM, LUT RAM, DSP multipliers and I/O buffers are left out (not modeled).
+  gowin: 'synth_gowin -nobram -nolutram -nodsp -noiopads; delete t:$scopeinfo; write_json out.json; ' + NETLIST_V,
+};
 
 function sanitize(s){                                 // fix invisible/smart chars from slides (NBSP, smart quotes, zero-width)
   return s.replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g,' ')
@@ -1306,7 +1506,7 @@ async function compileVerilog(src) {
       progress(msg);
     }, 500) : null;
     try {
-      out = await run(['-q', '-p', 'read_verilog design.v; ' + SYN_SCRIPT],
+      out = await run(['-q', '-p', 'read_verilog design.v; ' + SYN_SCRIPTS[board.family]],
         { 'design.v': new TextEncoder().encode(sanitize(src)) },
         { stdout: x => { logBuf += synBytesToStr(x); }, stderr: x => { logBuf += synBytesToStr(x); }, fetchProgress });
       yosysReady = true;
@@ -1331,6 +1531,7 @@ async function compileVerilog(src) {
     }
     const jsonStr = synBytesToStr(raw);
     window.__lastYosysJSON = jsonStr;
+    window.__lastNetlistV = out['netlist.v'] ? synBytesToStr(out['netlist.v']) : '';
     return JSON.parse(jsonStr);
   } finally {
     synBusy = false;
@@ -1657,6 +1858,132 @@ VERILOG_EXAMPLES["two_digits"] = { board: 'icebreaker', group: "7-segment and DI
 VERILOG_EXAMPLES["dip_hex"] = { board: 'icebreaker', group: "7-segment and DIP switch", v: "// The DIP switch (PMOD 1B) as a two-digit hex number on the 7-segment Pmod (PMOD 1A).\n// Switches 8-5 are the left digit, switches 4-1 the right digit. LED1-LED5 repeat\n// the lowest five switches.\nmodule top (\n  input  CLK,\n  input  [7:0] sw,\n  output [6:0] seg,                    // segments a..g, lit at 0\n  output ca,                           // digit select: 1 = right digit\n  output LED1, LED2, LED3, LED4, LED5\n);\n  assign {LED5, LED4, LED3, LED2, LED1} = sw[4:0];\n\n  reg [2:0] phase = 0;                 // show the digits in turn: 4 clocks each\n  always @(posedge CLK) phase <= phase + 1;\n  wire right = phase[2];\n  wire [3:0] digit = right ? sw[3:0] : sw[7:4];\n\n  reg [6:0] s;                         // segments g f e d c b a, 1 = lit\n  always @(*) begin\n    case (digit)\n      4'h0: s = 7'b0111111;   4'h1: s = 7'b0000110;   4'h2: s = 7'b1011011;   4'h3: s = 7'b1001111;\n      4'h4: s = 7'b1100110;   4'h5: s = 7'b1101101;   4'h6: s = 7'b1111101;   4'h7: s = 7'b0000111;\n      4'h8: s = 7'b1111111;   4'h9: s = 7'b1101111;   4'hA: s = 7'b1110111;   4'hB: s = 7'b1111100;\n      4'hC: s = 7'b0111001;   4'hD: s = 7'b1011110;   4'hE: s = 7'b1111001;   4'hF: s = 7'b1110001;\n    endcase\n  end\n  assign seg = ~s;\n  assign ca  = right;\nendmodule" };
 
 
+// Tang Nano 9K examples. Each brings its own .cst, written as in Gowin IDE.
+// LEDs light at 0 and buttons read 0 while pressed (active low), as on the real board.
+// CLK_HZ is the only number that changes on the real board: 1000 here, 27_000_000 there.
+VERILOG_EXAMPLES["two_buttons"] = { board: 'tangnano9k', group: 'Buttons and LEDs', v: `// The buttons S1 and S2 on the LEDs, straight wires and a few gates.
+// Both are active low on the Tang Nano 9K: a button reads 0 while pressed,
+// and an LED lights at 0. So a plain wire lights an LED while its button is down.
+module top (
+  input        btn1,    // S1, pin 4
+  input        btn2,    // S2, pin 3
+  output [5:0] led      // LED0-LED5, lit at 0
+);
+  wire s1 = ~btn1;      // 1 while S1 is pressed
+  wire s2 = ~btn2;      // 1 while S2 is pressed
+
+  assign led[0] = ~s1;          // S1
+  assign led[1] = ~s2;          // S2
+  assign led[2] = ~(s1 & s2);   // both pressed
+  assign led[3] = ~(s1 | s2);   // either pressed
+  assign led[4] = ~(s1 ^ s2);   // exactly one pressed
+  assign led[5] = 1'b1;         // off
+endmodule
+`, cst: `// Tang Nano 9K pins
+IO_LOC "btn1" 4;
+IO_LOC "btn2" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "led[3]" 14;
+IO_LOC "led[4]" 15;
+IO_LOC "led[5]" 16;
+` };
+VERILOG_EXAMPLES["blink_1s"] = { board: 'tangnano9k', group: 'Clock and counters', v: `// LED0 blinks: half a second on, half a second off.
+// CLK_HZ is the clock frequency: 1000 in softfpga, 27_000_000 on the real board.
+module top (
+  input  clk,           // pin 52
+  output led            // LED0, pin 10, lit at 0
+);
+  parameter CLK_HZ = 1000;           // 27_000_000 on the Tang Nano 9K
+
+  reg [24:0] count = 0;
+  reg        on    = 0;
+
+  always @(posedge clk) begin
+    if (count == CLK_HZ / 2 - 1) begin
+      count <= 0;
+      on    <= ~on;
+    end else
+      count <= count + 1;
+  end
+
+  assign led = ~on;                  // lit at 0
+endmodule
+`, cst: `// Tang Nano 9K pins
+IO_LOC "clk" 52;
+IO_LOC "led" 10;
+` };
+VERILOG_EXAMPLES["running_led"] = { board: 'tangnano9k', group: 'Clock and counters', v: `// One lit LED runs along the six LEDs, a step every half second.
+// Hold S2 to start again from LED0 (an asynchronous reset, 0 while pressed).
+module top (
+  input            clk,      // pin 52
+  input            rst_n,    // S2, pin 3
+  output reg [5:0] led       // lit at 0
+);
+  parameter CLK_HZ = 1000;           // 27_000_000 on the Tang Nano 9K
+
+  reg [24:0] count;
+
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      count <= 0;
+      led   <= 6'b111110;            // LED0 lit
+    end else if (count == CLK_HZ / 2 - 1) begin
+      count <= 0;
+      led   <= {led[4:0], led[5]};   // rotate left
+    end else
+      count <= count + 1;
+  end
+endmodule
+`, cst: `// Tang Nano 9K pins
+IO_LOC "clk" 52;
+IO_LOC "rst_n" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "led[3]" 14;
+IO_LOC "led[4]" 15;
+IO_LOC "led[5]" 16;
+` };
+VERILOG_EXAMPLES["binary_count"] = { board: 'tangnano9k', group: 'Clock and counters', v: `// A 6-bit binary counter on the LEDs, four steps a second.
+// Hold S1 to stop it; S2 sets it back to zero.
+module top (
+  input        clk,     // pin 52
+  input        btn1,    // S1, pin 4: 0 while pressed
+  input        btn2,    // S2, pin 3: 0 while pressed
+  output [5:0] led      // lit at 0
+);
+  parameter CLK_HZ = 1000;           // 27_000_000 on the Tang Nano 9K
+
+  reg [24:0] tick = 0;
+  reg [5:0]  n    = 0;
+
+  always @(posedge clk) begin
+    if (!btn2) begin
+      tick <= 0;
+      n    <= 0;
+    end else if (tick == CLK_HZ / 4 - 1) begin
+      tick <= 0;
+      if (btn1) n <= n + 1;          // counts while S1 is not pressed
+    end else
+      tick <= tick + 1;
+  end
+
+  assign led = ~n;                   // a 1 bit lights its LED
+endmodule
+`, cst: `// Tang Nano 9K pins
+IO_LOC "clk" 52;
+IO_LOC "btn1" 4;
+IO_LOC "btn2" 3;
+IO_LOC "led[0]" 10;
+IO_LOC "led[1]" 11;
+IO_LOC "led[2]" 13;
+IO_LOC "led[3]" 14;
+IO_LOC "led[4]" 15;
+IO_LOC "led[5]" 16;
+` };
+
 
 // ══════════════════════════════════════════════════════════════
 //  STATE
@@ -1684,6 +2011,7 @@ function inputValue(inp) {
   if (inp.kind === 'rx')  return 1;                                                  // an idle serial line is 1
   if (inp.kind === 'sw')  return swPos[inp.bit] ? 1 : 0;
   if (inp.kind === 'btn') return (btnDown[inp.bit] ? 1 : 0) ^ (inp.low ? 1 : 0);     // BTN_N reads 0 when pressed
+  if (inp.kind === 'pin') return board.pullUp ? 1 : 0;      // a pin nothing drives: its pull-up, if the board has one
   return 0;
 }
 let buf   = { verilog: '', cst: CST_HINT };
@@ -1704,7 +2032,22 @@ function setNext(step) {
 // Save what is in the editor into the buffer of the open tab.
 function syncBuf() {
   const ed = editorBox();
-  if (ed) buf[mode] = ed.value;
+  if (ed && mode !== 'netlist') buf[mode] = ed.value;     // the netlist tab is read-only
+}
+
+// The netlist tab: filled by Synthesize, gone when the design changes.
+function setNetlist(text) {
+  buf.netlist = text || '';
+  if (buf.netlist) {
+    const base = (fnBuf.verilog || 'untitled.v').replace(/\.[^.]*$/, '');
+    fnBuf.netlist = base + (board.family === 'gowin' ? '.vg' : '_netlist.v');
+  }
+  if (mode === 'netlist') {
+    if (!buf.netlist) mode = 'verilog';
+    const ed = editorBox(); if (ed) ed.value = buf[mode] || '';
+    updateLineNums();
+  }
+  renderTabs();
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -1741,19 +2084,24 @@ function setStatus(s, msg) {
 // Apply the tab/label UI for a given editor mode (no content change).
 // Draw the two file tabs (name + which one is open).
 function renderTabs() {
-  for (const m of ['verilog', 'cst']) {
+  for (const m of ['verilog', 'cst', 'netlist']) {
     const t = document.getElementById('tab-' + m); if (!t) continue;
-    t.textContent = fnBuf[m];
+    t.textContent = fnBuf[m] || '';
     t.classList.toggle('active', m === mode);
   }
+  const nt = document.getElementById('tab-netlist');
+  if (nt) nt.style.display = buf.netlist ? '' : 'none';
+  const ed = document.getElementById('editor');
+  if (ed) ed.readOnly = mode === 'netlist';
 }
 
 // Open a file tab in the editor.
 window.setMode = function(m) {
   const ed = editorBox();
   syncBuf();                                // keep the outgoing tab's text
+  if (m === 'netlist' && !buf.netlist) m = 'verilog';
   mode = m;
-  if (ed) ed.value = buf[m];
+  if (ed) ed.value = buf[m] || '';
   renderTabs();
   updateLineNums();
 }
@@ -1866,7 +2214,7 @@ function attachEmu(netlist) {
   emu = new ICE40Emu(netlist);
   window.__lastNetlist = netlist;
   swState = {};
-  for (const inp of emu.inputs) if (inp.kind === 'sw' || inp.kind === 'btn' || inp.kind === 'rx') swState[inp.net] = inputValue(inp);
+  for (const inp of emu.inputs) if (inp.kind === 'sw' || inp.kind === 'btn' || inp.kind === 'rx' || inp.kind === 'pin') swState[inp.net] = inputValue(inp);
   emu.reset(swState);
   setCycle(0);
   updateStats(); renderSwitches(); renderLEDs(); renderNets();
@@ -1900,19 +2248,21 @@ window.doCompile = async function() {
   try {
     log(`── Synthesizing ${fnBuf.verilog} with Yosys ──`, 'inf');
     const yj = await compileVerilog(src);
-    const netlist = yosysJsonToNetlist(yj);
+    const netlist = yosysJsonToNetlist(yj, board.family);
+    netlist.lutMax = board.lutMax; netlist.chip = board.chip;
     // Name each LUT by its function (NOT/XOR/AND/…) so the schematic shows what every LUT does.
     for (const l of (netlist.luts || [])) {
       if (!l.comment) { const c = lutComment(l.truth_table, l.inputs); if (c) l.comment = c; }
     }
-    if (netlist.luts.length > 5280) throw new Error(`LUT count ${netlist.luts.length} > 5280 (iCE40UP5K)`);
+    if (lutCount(netlist) > board.lutMax) throw new Error(`LUT count ${lutCount(netlist)} > ${board.lutMax} (${board.chip})`);
     synthNl = netlist;
-    synSetSource(src);                       // the Schematic tab draws this design
+    synSetSource(src, { json: yj, name: board.chip });   // the Schematic tab draws this design
+    setNetlist(window.__lastNetlistV);                       // and the netlist tab shows it as Verilog
     window.__lastNetlist = netlist;
     setStatus('done', 'synthesized');
     setTimeout(statusAtRest, 1500);
     updateStats(); renderLEDs();
-    log(`Utilisation: ${(netlist.luts.length/5280*100).toFixed(1)}% of iCE40UP5K (${netlist.luts.length}/5280 LUTs, ${netlist.ffs.length} FFs)`, 'inf');
+    log(`Utilisation: ${(lutCount(netlist)/board.lutMax*100).toFixed(1)}% of ${board.chip} (${lutCount(netlist)}/${board.lutMax} LUTs${netlist.alus ? `, ${netlist.alus} ALUs` : ''}, ${netlist.ffs.length} FFs)`, 'inf');
     if (!netlist.luts.length && !netlist.ffs.length) log('The design needs no logic cells: its outputs are wired straight to inputs or constants.', 'dim');
     // The ports are not connected to anything yet.
     const ins  = netlist.ports.filter(p => p.dir === 'input').map(p => p.name);
@@ -2126,6 +2476,7 @@ const SEG_NAMES = ['seg-a','seg-b','seg-c','seg-d','seg-e','seg-f','seg-g','seg-
 // Without it the pins are shown as they are right now.
 function renderLEDs(duty) {
   if (board.id === 'icebreaker') return renderIce(duty);
+  if (board.id === 'tangnano9k') return renderTang(duty);
   const el = document.getElementById('leds-display'); if(!el) return;
   // The board always shows 8 LED slots (led7 left → led0 right), fixed.
   if (el.children.length !== 8) {
@@ -2163,6 +2514,7 @@ function renderLEDs(duty) {
 
 function renderSwitches() {
   if (board.id === 'icebreaker') return renderIceInputs();
+  if (board.id === 'tangnano9k') return renderTangInputs();
   const el=document.getElementById('sw-grid'); if(!el) return;
   // Which net is each switch wired to (by Place & Route)?
   const netForBit = {}, nameForBit = {};
@@ -2346,10 +2698,85 @@ function renderIceInputs() {
   }
 }
 
+// ══════════════════════════════════════════════════════════════
+//  Tang Nano 9K board
+//  Six LEDs (lit at 0) and the buttons S1 and S2 (0 while pressed).
+//  Drawn as the board lies with its USB connector and buttons at the top: S2 on the left,
+//  S1 on the right, and the LEDs LED5 … LED0 from left to right, so LED0 (the lowest bit)
+//  is on the right, as a binary number is read.
+// ══════════════════════════════════════════════════════════════
+const TANG_LED_PINS = [10, 11, 13, 14, 15, 16];
+const TANG_BTN = [{ name: 'S1', pin: 4 }, { name: 'S2', pin: 3 }];
+
+function tangBuild() {
+  const el = document.getElementById('pcb-tangnano9k');
+  if (!el || el.dataset.built) return;
+  el.dataset.built = '1';
+  let leds = '';
+  for (let b = 5; b >= 0; b--)
+    leds += `<div class="led-cell"><div class="led a" id="tang_led${b}"></div><div class="led-lbl">LED${b}</div><div class="pin-lbl">pin ${TANG_LED_PINS[b]}</div></div>`;
+  const btn = (b) => `<div class="ice-btn-cell"><button class="ice-btn" id="tang_btn${b}"></button><span>${TANG_BTN[b].name}</span><i>pin ${TANG_BTN[b].pin}</i></div>`;
+  el.innerHTML = `
+    <div class="board-row-title">Buttons · 0 while pressed</div>
+    <div class="tang-btns">${btn(1)}${btn(0)}</div>
+    <div class="board-row-title">LEDs · lit at 0</div>
+    <div class="led-row tang-leds">${leds}</div>
+    <div class="pcb-stencil">Tang Nano 9K · GW1NR-9C<br><span class="pcb-clk">clock = pin 52 · 27 MHz on the board</span></div>`;
+  for (let b = 0; b < 2; b++) {
+    document.getElementById('tang_btn' + b).addEventListener('click', () => {
+      btnDown[b] ^= 1;
+      const inp = emu && emu.inputs.find(i => i.kind === 'btn' && i.bit === b);
+      if (inp) { swState[inp.net] = inputValue(inp); emu.setNet(inp.net, swState[inp.net]); }
+      renderTangInputs(); renderLEDs(); renderNets(); inspectLUT(inspLUT);
+    });
+  }
+}
+
+// duty (optional): for each LED, the share of the last frame it was lit (0..1).
+function renderTang(duty) {
+  tangBuild();
+  const named = {}, lit = {};
+  if (emu) for (const io of emu.getIO()) if (io.kind === 'led') { named[io.bit] = io.name; lit[io.bit] = (io.low ? !io.value : io.value) ? 1 : 0; }
+  for (let b = 0; b < 6; b++) {
+    const e = document.getElementById('tang_led' + b); if (!e) continue;
+    const v = named[b] === undefined ? 0 : duty ? duty[b] : lit[b], on = v > 0.02;
+    e.classList.toggle('on', on);
+    e.style.opacity = on && v < 0.98 ? (0.12 + 0.88 * v).toFixed(2) : '';
+    e.title = named[b] ? `pin ${TANG_LED_PINS[b]} ← ${named[b]}` : `LED${b}, pin ${TANG_LED_PINS[b]} — not connected`;
+  }
+  const cnt = document.getElementById('io-count');
+  if (cnt) cnt.textContent = emu ? `${emu.inputs.length} in · ${emu.ios.length} out placed` : (synthNl ? 'synthesized, not placed' : '');
+}
+
+function renderTangInputs() {
+  tangBuild();
+  const btnNet = {};
+  if (emu) for (const inp of emu.inputs) if (inp.kind === 'btn') btnNet[inp.bit] = inp.name;
+  for (let b = 0; b < 2; b++) {
+    const e = document.getElementById('tang_btn' + b); if (!e) continue;
+    e.classList.toggle('down', !!btnDown[b]);
+    e.style.opacity = emu && !btnNet[b] ? '.45' : '';
+    e.title = btnNet[b] ? `pin ${TANG_BTN[b].pin} → ${btnNet[b]} · click to hold, click again to release` : `${TANG_BTN[b].name}, pin ${TANG_BTN[b].pin} — not connected`;
+  }
+}
+
 // ── Choosing the board ──
+function renderDeviceCard() {
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  set('dev-chip', board.chip); set('dev-luts', board.lutMax + ' LUTs'); set('dev-ffs', board.ffMax + ' FFs');
+}
+
 function renderPinsCard() {
   const el = document.getElementById('pins-card-body'); if (!el) return;
   const row = (k, v) => `<div class="info-row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  if (board.id === 'tangnano9k') {
+    el.innerHTML = row('Clock, ' + clockName() + ' (27 MHz on the board)', '52') + row('LED0 – LED5, lit at 0', '10 11 13 14 15 16')
+      + row('Buttons S1 · S2, 0 when pressed', '4 · 3') + row('UART TX · RX', '17 · 18')
+      + row('Header pins (not drawn)', '25–42, 48–57, 63, 68–86')
+      + '<div class="info-note">Header pins are not drawn; watch them in the Logic analyzer. An input on one reads 1 (pull-up).</div>'
+      + '<div class="info-note">In the .cst file, one line per port bit, as in Gowin IDE:<br><code>IO_LOC "led[0]" 10;</code></div>';
+    return;
+  }
   el.innerHTML = board.id === 'icebreaker'
     ? row('Clock CLK, ' + clockName(), '35') + row('UART TX · RX', '9 · 6') + row('Button BTN_N', '10') + row('LEDR_N · LEDG_N', '11 · 37')
       + row('LED1 – LED5', '26 27 25 23 21') + row('BTN1 – BTN3', '20 19 18')
@@ -2367,15 +2794,24 @@ window.setBoard = function(id) {
     syncBuf();
     detachEmu();
     // the pin file belongs to the board: a new board starts with its own, the design is kept
-    const keepPins = buf.cst.trim() && buf.cst !== board.cstDefault && board.cstExt === next.cstExt;
+    // pin numbers belong to the board, and a netlist to its chip
+    const keepPins = buf.cst.trim() && buf.cst !== board.cstDefault && board.cstExt === next.cstExt && board.family === next.family;
+    const newChip = next.family !== board.family;
     board = next;
+    btnDown.fill(0);
+    if (newChip && syn.chip) { syn.chip = null; syn.cache.chip = null; if (bottomMode === 'syn') synRender(); }
+    if (newChip && buf.netlist) setNetlist('');
+    if (newChip && synthNl) {
+      synthNl = null; window.__lastNetlist = null;
+      log(`The ${board.chip} is a different chip from the last synthesis: press ⚡ Synthesize again.`, 'warn');
+    }
     if (!keepPins) { buf.cst = board.cstDefault; fnBuf.cst = board.cstName; }
     const ed = editorBox(); if (ed && mode === 'cst') ed.value = buf.cst;
     log(`Board: ${board.name}. The pin file is ${fnBuf.cst}. ${synthNl ? 'Press 📍 Place & Route to put the design on it.' : ''}`, 'inf');
   }
   if (sel) sel.value = board.id;
   for (const b of Object.keys(BOARDS)) { const p = document.getElementById('pcb-' + b); if (p) p.style.display = b === board.id ? '' : 'none'; }
-  buildExTabs(); renderTabs(); updateLineNums(); renderPinsCard(); vgaRender();
+  buildExTabs(); renderTabs(); updateLineNums(); renderPinsCard(); renderDeviceCard(); updateStats(); vgaRender();
   renderLEDs(); renderSwitches();
   setNext(synthNl ? 'pnr' : 'synth');
 }
@@ -2763,7 +3199,7 @@ function initSplitter() {
 
 // ══════════════════════════════════════════════════════════════
 //  FAST ENGINE  (used at the 1 MHz and 25 MHz clocks)
-//  Still LUT4s and flip-flops, but instead of looking every one of them up again on
+//  Still LUTs (and Gowin ALUs and muxes) and flip-flops, but instead of looking every one of them up again on
 //  every clock, the placed netlist is translated once into a WebAssembly program:
 //    - wires disappear: a LUT reads its four inputs directly
 //    - a LUT becomes the few logic operations of its truth table
@@ -2819,7 +3255,7 @@ function fastBuild(emu, pins) {
   const isConst = (n) => n == null || n === 'const0' || n === 'const1';
   const Q = (f) => f.q_net || f.id + '_q';
   const cells = emu.order, drv = new Map(cells.map((x, i) => [x.out, i]));
-  const ffs = emu.ffs.map(f => ({ f, q: Q(f), g: f.e_net && !isConst(f.e_net) && !f.sr_async ? f.e_net : '*' }));
+  const ffs = emu.ffs.map(f => ({ f, q: Q(f), g: f.e_net && !isConst(f.e_net) && !f.sr_async && !(f.sr_first && f.sr_net) ? f.e_net : '*' }));
 
   // Which enable needs a LUT? A LUT used by one enable group only belongs to that group.
   const owner = new Array(cells.length).fill(null);
@@ -3207,6 +3643,8 @@ function uartInit() {
 //  The synthesized circuit, drawn the way VeriSim draws it:
 //    Gates  AND / OR / NOT gates and flip-flops
 //    RTL    word-level blocks (adders, muxes, registers), hierarchy kept
+//    Chip   the chip's own cells, the netlist that Synthesize made and the board runs
+//           (iCE40: SB_LUT4, SB_DFF…; Tang Nano 9K: LUT1-4, ALU, MUX2_LUT5…, DFF…)
 //  Yosys produces the netlist; netlistsvg + ELK lay it out.
 //  scroll = zoom · drag = pan · double-click = fit
 // ══════════════════════════════════════════════════════════════
@@ -3219,19 +3657,22 @@ const SYN_VIEW = {
 const syn = {
   mode: 'gates',
   src: null,                        // the Verilog of the last successful synthesis
-  cache: { gates: null, rtl: null },// drawing per mode: { svg, stat } or { error }
+  cache: { gates: null, rtl: null, chip: null },// drawing per mode: { svg, stat } or { error }
+  chip: null,                       // { json, name }: the netlist of the last synthesis, and its chip
   busy: false,
   svg: null, z: 1, px: 0, py: 0,    // pan / zoom state
 };
 
 // Called by Synthesize: a new source (or null when there is none).
-function synSetSource(src) {
+function synSetSource(src, chip) {
+  if (!src && buf.netlist) setNetlist('');
   syn.src = src || null;
-  syn.cache = { gates: null, rtl: null };
+  syn.chip = src && chip ? chip : null;
+  syn.cache = { gates: null, rtl: null, chip: null };
   if (bottomMode === 'syn') synRender();
 }
 window.synSetMode = function(m) {
-  syn.mode = m === 'rtl' ? 'rtl' : 'gates';
+  syn.mode = m === 'rtl' || m === 'chip' ? m : 'gates';
   synRender();
 }
 
@@ -3264,14 +3705,46 @@ function synShow(res) {
 
 async function synRender() {
   if (bottomMode !== 'syn') return;
-  for (const [id, m] of [['syn-gates', 'gates'], ['syn-rtl', 'rtl']]) { const b = document.getElementById(id); if (b) b.classList.toggle('on', m === syn.mode); }
+  for (const [id, m] of [['syn-gates', 'gates'], ['syn-rtl', 'rtl'], ['syn-chip', 'chip']]) { const b = document.getElementById(id); if (b) b.classList.toggle('on', m === syn.mode); }
   if (!syn.src) {
-    synEmpty('Press <b>⚡ Synthesize</b> to see the circuit of your design here, as gates or as RTL blocks.');
+    synEmpty('Press <b>⚡ Synthesize</b> to see the circuit of your design here: as gates, as RTL blocks, or as the cells of the chip.');
     synStat('');
     return;
   }
   const mode = syn.mode, src = syn.src;
   if (syn.cache[mode]) { synShow(syn.cache[mode]); return; }
+  if (mode === 'chip') {
+    if (!syn.chip) { synEmpty(`Press <b>⚡ Synthesize</b> to see the cells of the ${synEsc(board.chip)} that your design is made of.`); synStat(''); return; }
+    if (syn.busy) return;
+    syn.busy = true;
+    synStat('drawing…');
+    let res;
+    try {
+      if (typeof ELK === 'undefined') await loadScript('elk.bundled.js');
+      if (typeof netlistsvg === 'undefined') await loadScript('netlistsvg.bundle.js');
+      // only the design's own module: the cell library comes along in the JSON as blackboxes
+      const mods = syn.chip.json.modules || {};
+      const isTop = (m) => m.attributes && parseInt(String(m.attributes.top || '0'), 2) === 1;
+      const top = Object.entries(mods).find(([, m]) => isTop(m)) || Object.entries(mods)[0];
+      const mod = JSON.parse(JSON.stringify(top[1]));
+      // short cell names (ALU_3, LUT4_7) in place of Yosys' generated ones, so the labels stay readable
+      const cells = {}, named = {};
+      for (const c of Object.values(mod.cells || {})) {
+        const t = String(c.type || ''); if (/scopeinfo/i.test(t)) continue;
+        cells[t] = (cells[t] || 0) + 1;
+        named[`${t}_${cells[t]}`] = c;
+      }
+      mod.cells = named;
+      const one = { modules: { [top[0]]: mod } };
+      const summary = Object.entries(cells).sort().map(([k, v]) => v + '×' + k).join('  ');
+      const svg = await netlistsvg.render(netlistsvg.digitalSkin, one);
+      res = { svg, stat: `Chip (${syn.chip.name})` + (summary ? '  ·  ' + summary : '  ·  wires only') };
+    } catch (e) { res = { error: (e && e.message) || String(e) }; }
+    syn.busy = false;
+    if (syn.src === src) syn.cache.chip = res;
+    synRender();
+    return;
+  }
   if (syn.busy) return;                                      // the running job re-checks when it ends
   syn.busy = true;
   synStat('drawing…');
@@ -3361,7 +3834,7 @@ function initBottomMax() {
 window.synOpenWindow = function() {
   const res = syn.src && syn.cache[syn.mode];
   if (!res || !res.svg) { log('No schematic to open yet — press ⚡ Synthesize first.', 'warn'); return; }
-  const title = `${fnBuf.verilog} — ${syn.mode === 'gates' ? 'Gates' : 'RTL'} — softfpga`;
+  const title = `${fnBuf.verilog} — ${syn.mode === 'gates' ? 'Gates' : syn.mode === 'rtl' ? 'RTL' : 'Chip'} — softfpga`;
   const page = `<!doctype html><html><head><meta charset="utf-8"><title>${synEsc(title)}</title>
 <style>html,body{margin:0;height:100%;background:#fff;font-family:system-ui,sans-serif}
 #bar{position:fixed;left:0;right:0;top:0;padding:6px 12px;font-size:12px;color:#555;background:#f3f4f6;border-bottom:1px solid #d5d8de;z-index:2}
@@ -3397,13 +3870,13 @@ function renderNets() {
 
 function updateStats() {
   const nl = emu || synthNl;
-  const nL = nl ? (nl.luts||[]).length : 0, nF = nl ? (nl.ffs||[]).length : 0;
-  const u = nL/5280*100;
+  const nL = nl ? lutCount(nl) : 0, nF = nl ? (nl.ffs||[]).length : 0;
+  const u = nL/board.lutMax*100;
   const set=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
   set('st-luts',nL); set('st-ffs',nF); set('st-util',u.toFixed(1)+'%');
   set('sb-luts',nL); set('sb-ffs',nF); set('sb-util',u.toFixed(1)+'%');
   set('info-luts',nL); set('info-ffs',nF);
-  set('util-pct',`${nL} / 5280`);
+  set('util-pct',`${nL} / ${board.lutMax}`);
   const fill=document.getElementById('util-fill');
   if(fill){ fill.style.width=u+'%'; fill.className='util-fill'+(u>80?' danger':u>50?' warn':''); }
 }
@@ -3513,6 +3986,7 @@ function loadExample(name) {
 
 window.onEdit = function() {
   updateLineNums();
+  if (mode === 'verilog' && buf.netlist) setNetlist('');    // the netlist no longer matches the design
   if (mode === 'verilog') setNext('synth');
   else if (synthNl) setNext('pnr');
 }
@@ -3587,7 +4061,7 @@ window.openFile = function() {
 window.saveFile = async function() {
   syncBuf();
   const text = buf[mode];
-  const wantExt = mode === 'cst' ? board.cstExt : '.v';
+  const wantExt = mode === 'cst' ? board.cstExt : mode === 'netlist' ? ((fnBuf.netlist || '').match(/\.[^.]+$/) || ['.v'])[0] : '.v';
   let name = (fnBuf[mode] || '').trim() || 'untitled';
   if (!new RegExp(wantExt.replace('.','\\.')+'$','i').test(name)) {
     name = name.replace(/\.[^.]*$/, '') + wantExt;
@@ -3599,7 +4073,7 @@ window.saveFile = async function() {
     try {
       const handle = await window.showSaveFilePicker({
         suggestedName: name,
-        types: [{ description: mode === 'cst' ? 'Constraints file' : 'Verilog source', accept: { 'text/plain': [wantExt] } }]
+        types: [{ description: mode === 'cst' ? 'Constraints file' : mode === 'netlist' ? 'Netlist' : 'Verilog source', accept: { 'text/plain': [wantExt] } }]
       });
       const w = await handle.createWritable();
       await w.write(text);

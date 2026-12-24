@@ -1,6 +1,6 @@
-# softfpga — iCE40 FPGA Emulator
+# softfpga — iCE40 and Gowin FPGA Emulator
 
-> A browser-based emulator for iCE40 FPGAs. Write Verilog, synthesize with Yosys,
+> A browser-based emulator for iCE40 and Gowin FPGAs. Write Verilog, synthesize with Yosys,
 > assign pins, and watch it run on a virtual board — no install, no server, no toolchain.
 
 **Live demo:** <https://senolgulgonul.github.io/softfpga/>
@@ -107,6 +107,46 @@ not checked against a physical board.
 
 ---
 
+## A real board: Tang Nano 9K
+
+The [Tang Nano 9K](https://wiki.sipeed.com/hardware/en/tang/Tang-Nano-9K/Nano-9K.html)
+from Sipeed carries a Gowin GW1NR-9C (8640 LUTs, 6480 flip-flops). With it selected,
+softfpga synthesizes for that chip: Yosys' `synth_gowin` maps the design onto Gowin's
+own cells, the same LUTs, ALU carry chains and flip-flops that Gowin's synthesis
+uses, and the emulator runs that netlist.
+
+| What | Pins |
+| ---- | ---- |
+| clock (27 MHz crystal on the board; the Clock menu here) | 52 |
+| `LED0` … `LED5` (lit at 0) | 10 11 13 14 15 16 |
+| button `S1` (0 while pressed) | 4 |
+| button `S2` (0 while pressed) | 3 |
+| USB serial TX, RX, connected to the UART tab | 17, 18 |
+| the two 24-pin headers (not drawn) | 25–42, 48, 49, 51, 53–57, 63, 68–86 |
+
+- **Pin file as in Gowin IDE.** Constraints are written the Gowin way,
+  `IO_LOC "led[0]" 10;`, and `IO_PORT` lines are accepted. A new design starts
+  from `tangnano9k.cst`, which lists every pin commented out; the examples bring
+  their own `.cst`. The same `.v` and `.cst` open in Gowin IDE.
+- **Active low.** Both the LEDs and the buttons are active low, as on the board:
+  an LED lights at 0, a button reads 0 while pressed.
+- **Clock.** softfpga runs the clock at 1 kHz, 1 MHz or 25 MHz; the board has 27 MHz. The clocked
+  examples use one constant, `CLK_HZ`, so that only that number changes.
+- **All the user pins.** Every IO pin of the two headers, of the USB serial and of
+  the SPI flash can be given to a port. They are not drawn on the board; the logic
+  analyzer shows them. An input on such a pin reads 1, as its pull-up would hold it.
+- **Uninitialized registers.** Gowin flip-flops with a set or preset start at 1
+  unless the Verilog gives an initial value; softfpga follows the cell library.
+
+Pin numbers come from Sipeed's schematic and from the constraint files of Sipeed's
+`TangNano-9K-example` repository. S1 is pin 4 and S2 is pin 3: these are the switches
+S1 and S2 in Sipeed's schematic since revision 6202 ("Fixed the silkscreen of S1 and
+S2"). The schematic's net names, `PIN3_IOT2A_BUTTON_S1` and `PIN4_IOL5A_JTAG_SEL_S2`,
+still carry the old labels, and boards made before that revision may print S1 and S2
+the other way round; the pin numbers are what count in the `.cst`.
+
+---
+
 ## Two files per design
 
 A design is two files, shown as tabs above the editor:
@@ -118,6 +158,13 @@ A design is two files, shown as tabs above the editor:
 
 Click a tab to edit that file; double-click it to rename the file. The editor has line
 numbers, syntax colors, undo for each file and search (Ctrl+F).
+
+After **Synthesize** a third, read-only tab shows the **netlist**: the synthesized
+circuit as a Verilog file of the chip's cells, one instance per LUT, ALU or
+flip-flop, with their settings as `defparam` lines. On the Tang Nano 9K it is
+`name.vg`, in the form Gowin EDA writes its own netlist, so the two can be put side
+by side; on the iCE40 boards it is `name_netlist.v`. **Save** downloads it. The tab
+goes away when the design changes, until the next Synthesize.
 
 ## Constraints (.cst)
 
@@ -222,6 +269,7 @@ terminal goes to the design on **RX**.
 | -------------- | ----------------- | -------------------- |
 | softfpga board | 17                | 18                   |
 | iCEBreaker     | 9                 | 6                    |
+| Tang Nano 9K   | 17                | 18                   |
 
 - **Format.** 8 data bits, no parity, 1 stop bit; an idle line is 1. The default is
   100 baud, which is 10 cycles of the 1 kHz clock per bit. 50, 200 and 250 baud can be
@@ -267,6 +315,10 @@ your design, the same way VeriSim does:
 - **Gates** — AND, OR and NOT gates and flip-flops.
 - **RTL** — word-level blocks (adders, comparators, multiplexers, registers), with
   the module hierarchy kept.
+- **Chip** — the chip's own cells: the netlist Synthesize made and the board runs.
+  On the iCE40 boards `SB_LUT4`, `SB_CARRY` and `SB_DFF…`; on the Tang Nano 9K
+  `LUT1`–`LUT4`, `ALU` carry chains, `MUX2_LUT5`… and `DFF…`, the cells Gowin EDA
+  uses too. Cells get short names (`ALU_3`, `LUT4_7`) so the drawing stays readable.
 
 Scroll zooms, drag pans, double-click fits the drawing into the panel. For a larger
 workspace, **⤢ Enlarge** (top right of the bottom panel) makes the panel fill the
@@ -276,8 +328,8 @@ its own browser tab, with the same zoom and pan, from where it can be saved or p
 is made after each successful Synthesize; the bar shows how many cells of each
 kind the circuit has. softfpga and VeriSim use the same Yosys release, the same
 scripts and the same drawing libraries, so the same design gives the same
-schematic in both. The emulator itself still runs the design on iCE40 LUT4s and
-flip-flops; the schematic is a readable view of the same logic.
+schematic in both. Gates and RTL are readable views of the same logic; Chip is the
+netlist the emulator runs.
 
 ---
 
@@ -362,6 +414,15 @@ With the iCEBreaker selected, the menu lists its examples instead:
 | uart_merhaba    | A UART transmitter: prints "Merhaba" in the terminal        |
 | uart_capitals   | UART in and out: typed letters come back as capitals        |
 
+With the Tang Nano 9K selected:
+
+| Example      | Demonstrates                                                     |
+| ------------ | ---------------------------------------------------------------- |
+| two_buttons  | S1 and S2 on the LEDs; active-low inputs and outputs, gates      |
+| blink_1s     | Clock divider with `CLK_HZ`: LED0 on for half a second, off for half |
+| running_led  | A lit LED runs along the six; S2 is an asynchronous reset        |
+| binary_count | A 6-bit counter, four steps a second; S1 stops it, S2 clears it  |
+
 ---
 
 ## How it works
@@ -372,8 +433,12 @@ Verilog source
   ▼  Yosys WASM  (@yowasp/yosys 0.66.1164, runs in the browser; same call as VeriSim)
   │  read_verilog design.v; synth_ice40 -nocarry -nobram -flatten; write_json
   │
+  │  (Tang Nano 9K: synth_gowin -nobram -nolutram -nodsp -noiopads)
+  │
   ▼  yosysJsonToNetlist()
   │  maps SB_LUT4, SB_CARRY and the SB_DFF family; lists the top-level ports
+  │  Gowin: LUT1-LUT4, MUX2_LUT5-8 and ALU become truth tables; the DFF family
+  │  becomes flip-flops
   │
   ▼  placeAndRoute()
   │  reads the .cst file, checks it, connects each port to its board pin
@@ -400,6 +465,12 @@ synchronous set/reset (`SB_DFFSR`, `SB_DFFSS`), asynchronous set/reset
 (`SB_DFFN*`). Each flip-flop samples on an edge of its own clock net, so clocks
 made by other flip-flops (dividers, ripple counters) work.
 
+Gowin cells follow Yosys' Gowin library (`techlibs/gowin/cells_sim.v`). An `ALU` is
+two 4-input tables, `SUM` and `COUT`, built from its `ALU_MODE`; a `MUX2_LUT5` …
+`MUX2_LUT8` is a 3-input table. They are counted as ALUs and muxes, not as LUTs.
+Two details differ from iCE40: in `DFFRE` / `DFFSE` the synchronous reset or set acts
+whether or not the clock enable is on, and set or preset flip-flops start at 1.
+
 ### At 1 MHz and 25 MHz
 
 `ICE40Emu` looks up every LUT again on every clock, which is enough for 1 kHz. Above that
@@ -419,8 +490,16 @@ original Verilog: 24 designs, pseudo-random inputs, every output compared after
 every clock cycle. The set covers counters, shift registers, state machines, UART
 transmit and receive, memories, arithmetic, asynchronous resets and a small CPU.
 
+The Gowin path was checked against the iCE40 path: each design synthesized both with
+`synth_gowin` and with `synth_ice40`, both netlists run with the same pseudo-random
+inputs, every output compared every cycle. 17 designs: synchronous and asynchronous
+set and reset with and without enable, falling-edge clocks, initial values, adders,
+subtractors and comparators (ALU modes), wide multiplexers, a multiplier, a state
+machine, and the Tang Nano 9K examples. No difference.
+
 The fast engine was compared with this engine on the clocked built-in examples, on test
-designs with random inputs and on a PicoRV32 processor: every pin after every clock, and
+designs with random inputs on a PicoRV32 processor and
+on the same designs synthesized for Gowin: every pin after every clock, and
 every net after every run.
 
 ---
@@ -470,12 +549,14 @@ when Synthesize is pressed. Everything else works in older browsers too.
 
 softfpga models the **chip's logic fabric** (real LUT4s, real flip-flops, real
 Yosys synthesis). Its own teaching board is not a commercial one, and its pin
-numbers are not the pins of an iCE40 package; the iCEBreaker board uses the real ones.
+numbers are not the pins of an iCE40 package; the iCEBreaker and Tang Nano 9K
+boards use the real ones.
 
 Not modeled: signal timing and propagation delay, physical placement and routing,
 block RAM, DSP blocks, PLLs, tri-state and bidirectional pins, latches, and
 bitstream generation. Memories are built from flip-flops, so keep them small.
 The board clock is 1 kHz, 1 MHz or 25 MHz; a design for a faster clock needs a smaller divider here.
+On the Tang Nano 9K, multipliers are built from LUTs and ALUs instead of DSP blocks.
 
 ---
 
@@ -494,7 +575,8 @@ The board clock is 1 kHz, 1 MHz or 25 MHz; a design for a faster clock needs a s
 - [x] VGA monitor
 - [ ] Block RAM emulation
 - [x] A real board: iCEBreaker, with its pin file and examples
-- [ ] A second real board: Tang Nano 9K
+- [x] A second real board: Tang Nano 9K (Gowin GW1NR-9C), with Gowin synthesis
+- [ ] Open a netlist from Gowin IDE (`.vg`) and run it on the Tang Nano 9K
 
 **Out of scope: bitstream generation.** softfpga is for people who do not have a
 board. If you have one, use the vendor's free tools to build and load the
@@ -514,7 +596,7 @@ the pin constraints, and the habit of checking the design with a logic analyzer.
   title   = {softfpga: A browser-based iCE40 FPGA emulator},
   year    = {2026},
   url     = {https://github.com/senolgulgonul/softfpga},
-  version = {2.37}
+  version = {2.38}
 }
 ```
 
