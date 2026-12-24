@@ -10,6 +10,8 @@ choose the board and set the **Clock** given below, then Synthesize, Place & Rou
 | ------- | ------------ | ----- | --- | ---------- | ------------------ |
 | [picorv32_hello](picorv32_hello) | A RISC-V processor prints "Hello", slow enough to read every bit in the logic analyzer | 1 kHz | UART, 100 baud | 1673 / 649 | [PicoRV32](https://github.com/YosysHQ/picorv32) by Claire Xenia Wolf, ISC |
 | [edubos5_cpu123_lab6](edubos5_cpu123_lab6) | A RISC-V CPU from a teaching course runs one instruction every 0.3 s and shows on the LEDs what it does. **Board: Tang Nano 9K** | 1 kHz | board LEDs | 1969 / 653 | Chili.CHIPS, BSD-3-Clause, from [eduBOS5](https://github.com/chili-chips/eduBOS5) |
+| [edubos5_uart](edubos5_uart) | An echo with a 16-byte FIFO, in hardware: what you type comes back; a button pauses it. **Board: Tang Nano 9K** | 25 MHz | UART, 115200 baud | 585 / 382 | Chili.CHIPS, BSD-3-Clause, from [eduBOS5](https://github.com/chili-chips/eduBOS5) |
+| [edubos5_flight](edubos5_flight) | A small game without a CPU: fly a ball through the gap of a pipe, with the arrow-up key | 25 MHz | VGA | 587 / 129 | Chili.CHIPS, BSD-3-Clause, from [eduBOS5](https://github.com/chili-chips/eduBOS5) |
 | [vga_stripes](vga_stripes) | Moving color stripes, 640x480 | 25 MHz | VGA | 73 / 35 | Uri Shaked, Apache-2.0, from the [Tiny Tapeout VGA Playground](https://vga-playground.com/) |
 | [xmas_tree](xmas_tree) | A Christmas tree with snow and blinking lights, 640x480 | 25 MHz | VGA | 655 / 95 | Alexander Co Abad, Apache-2.0 |
 
@@ -17,8 +19,8 @@ The board is the softfpga board unless the table says otherwise.
 
 ![Christmas tree on the softfpga VGA monitor](xmas_tree/xmas_tree.png)
 
-The Christmas tree does not reach 25 MHz in the browser: the picture is correct, but the snow
-falls in slow motion.
+The Christmas tree and the game do not reach 25 MHz in the browser: the picture is correct, but
+everything moves in slow motion.
 
 ## What was changed for softfpga
 
@@ -31,6 +33,13 @@ falls in slow motion.
   one. A `top` module for the Tang Nano 9K and a simple replacement for the Gowin PLL were
   added. The original lab is for the Tang Nano 20K; its explanation is in the
   [lab's README](https://github.com/chili-chips/eduBOS5/tree/main/1.labs/06.CPU123).
+
+- **edubos5_uart**: the files of the lab joined into one, with the clock set to 25 MHz (it was
+  108 MHz). A `top` module and the same PLL replacement were added.
+
+- **edubos5_flight**: the lab sends its picture to HDMI. Its `hdmi_backend` was replaced by one
+  that drives VGA pins, `hdmi_pkg` got a 640x480 mode, and a `board` module connects the pins
+  and the keyboard. The game itself is unchanged.
 
 ## Licenses
 

@@ -1,0 +1,18 @@
+IO_LOC "clk" 16;
+IO_LOC "rx" 18;
+IO_LOC "led[0]" 8;
+IO_LOC "led[1]" 9;
+IO_LOC "led[2]" 10;
+IO_LOC "led[3]" 11;
+IO_LOC "led[4]" 12;
+IO_LOC "led[5]" 13;
+
+// VGA connector
+IO_LOC "hsync" 19;
+IO_LOC "vsync" 20;
+IO_LOC "r[0]" 21;
+IO_LOC "r[1]" 22;
+IO_LOC "g[0]" 23;
+IO_LOC "g[1]" 24;
+IO_LOC "b[0]" 25;
+IO_LOC "b[1]" 26;
