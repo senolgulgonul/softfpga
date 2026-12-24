@@ -307,6 +307,23 @@ The colors must be 0 outside the visible part.
 
 ---
 
+## SystemVerilog
+
+The board runs a netlist, so the source language matters only to Yosys. softfpga chooses
+the reader by the file name:
+
+- **`.v`** is read as Verilog, by Yosys' own reader.
+- **`.sv`** is read as SystemVerilog, by [slang](https://github.com/MikePopoloski/slang), which is built into the Yosys used here:
+  `logic`, `enum`, `struct`, `package`, `always_ff`, `always_comb` and so on.
+
+Double-click the tab to rename a file. SystemVerilog in a `.v` file, for example pasted into
+`untitled.v`, is recognised when the Verilog reader refuses it. Not every `.v` file can
+simply be renamed: SystemVerilog reserves more words, such as `inside`, `small` and `bit`.
+
+Several source files selected together in **Open** are joined into one, packages first.
+
+---
+
 ## Schematic
 
 The **Schematic** tab of the bottom panel draws the circuit that synthesis made of
@@ -374,6 +391,12 @@ The Examples menu is grouped, and each example is two files (`name.v`, `name.cst
 | uart_rx   | A receiver: the ASCII code of the typed letter on the LEDs       |
 | uart_echo | Receiver + transmitter: typed letters come back as capitals      |
 
+**SystemVerilog**
+
+| Example       | Demonstrates                                                  |
+| ------------- | ------------------------------------------------------------- |
+| traffic_light | A state machine with `logic`, `enum`, `always_ff`, `always_comb` |
+
 **1 MHz clock** (these examples set the clock to 1 MHz)
 
 | Example    | Demonstrates                                                    |
@@ -435,6 +458,7 @@ Verilog source
   ▼  Yosys WASM  (@yowasp/yosys 0.66.1164, runs in the browser; same call as VeriSim)
   │  read_verilog design.v; synth_ice40 -nocarry -nobram -flatten; write_json
   │
+  │  (a .sv file: read_slang instead of read_verilog)
   │  (Tang Nano 9K: synth_gowin -nobram -nolutram -nodsp -noiopads)
   │
   ▼  yosysJsonToNetlist()
@@ -598,7 +622,7 @@ the pin constraints, and the habit of checking the design with a logic analyzer.
   title   = {softfpga: A browser-based iCE40 FPGA emulator},
   year    = {2026},
   url     = {https://github.com/senolgulgonul/softfpga},
-  version = {2.40}
+  version = {2.41}
 }
 ```
 

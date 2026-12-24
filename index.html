@@ -462,7 +462,7 @@ button.file-tab.active {
 
 <header>
   <div class="logo">soft<span>fpga</span></div>
-  <span class="ver">v2.40</span>
+  <span class="ver">v2.41</span>
   <span style="font-size:11px;color:var(--muted)"><span class="status-dot" id="sdot"></span><span id="stxt">idle</span></span>
 </header>
 
@@ -475,7 +475,7 @@ button.file-tab.active {
   <button onclick="newFile()"><span class="tb-btn-icon">📄</span>New</button>
   <button onclick="openFile()"><span class="tb-btn-icon">📂</span>Open</button>
   <button onclick="saveFile()"><span class="tb-btn-icon">💾</span>Save</button>
-  <input type="file" id="file-input" accept=".v,.sv,.vh,.txt,.cst,.pcf" multiple style="display:none">
+  <input type="file" id="file-input" accept=".v,.sv,.vh,.svh,.txt,.cst,.pcf" multiple style="display:none">
   <div class="tb-sep"></div>
   <button class="primary" id="compile-btn" onclick="doCompile()">⚡ Synthesize</button>
   <button id="pnr-btn" onclick="doPnR()">📍 Place &amp; Route</button>
@@ -1324,6 +1324,13 @@ const YOSYS_VERSION = '0.66.1164';
 // The same netlist as a Verilog file of the chip's cells, written the way Gowin EDA writes
 // its .vg: one instance per cell, parameters as defparam, generated names as genN.
 const NETLIST_V = 'write_verilog -noattr -simple-lhs -defparam -renameprefix gen netlist.v';
+// The board runs a netlist, so the language matters only here: a .sv file is read by slang, the
+// SystemVerilog reader built into this Yosys, and a .v file by Yosys' own Verilog reader. They are
+// kept apart because SystemVerilog reserves words that are good names in Verilog (inside, small, bit).
+const READERS = { v: { file: 'design.v', cmd: 'read_verilog design.v' }, sv: { file: 'design.sv', cmd: 'read_slang design.sv' } };
+let srcLang = 'v';                                   // how the last design was read; the schematic uses the same
+const isSvName = (n) => /\.svh?$/i.test(n || '');
+const looksSv = (t) => /\b(logic|always_ff|always_comb|always_latch|typedef|enum|package|import|interface|unique)\b/.test(t.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, ''));
 const SYN_SCRIPTS = {
   ice40: 'synth_ice40 -nocarry -nobram -flatten; delete t:$scopeinfo; write_json out.json; ' + NETLIST_V,
   // Tang Nano 9K: LUTs, ALU carry chains, wide-LUT muxes and flip-flops, the cells Gowin's own
@@ -1475,6 +1482,18 @@ function wasmTooOld() {
 }
 
 async function compileVerilog(src) {
+  if (isSvName(fnBuf.verilog)) return compileSource(src, 'sv');
+  try { return await compileSource(src, 'v'); }
+  catch (e) {
+    // SystemVerilog in a .v file, for example pasted into untitled.v
+    if (!/ERROR/.test(e.message) || !looksSv(sanitize(src))) throw e;
+    log('This is not plain Verilog. Reading it as SystemVerilog…', 'inf');
+    const j = await compileSource(src, 'sv');
+    log(`${fnBuf.verilog} is SystemVerilog. Double-click its tab to rename it to .sv.`, 'warn');
+    return j;
+  }
+}
+async function compileSource(src, lang) {
   if (synBusy) throw new Error('A synthesis is already running.');      // reentrancy guard
   if (wasmTooOld()) throw new Error(`This browser is too old to run Yosys ${YOSYS_VERSION}.\nIt needs Safari or iOS 18.4, Chrome 137, Edge 137 or Firefox 131, or newer. Update the browser (on an iPhone or iPad: update iOS) and try again.`);
   synBusy = true;
@@ -1506,8 +1525,8 @@ async function compileVerilog(src) {
       progress(msg);
     }, 500) : null;
     try {
-      out = await run(['-q', '-p', 'read_verilog design.v; ' + SYN_SCRIPTS[board.family]],
-        { 'design.v': new TextEncoder().encode(sanitize(src)) },
+      out = await run(['-q', '-p', READERS[lang].cmd + '; ' + SYN_SCRIPTS[board.family]],
+        { [READERS[lang].file]: new TextEncoder().encode(sanitize(src)) },
         { stdout: x => { logBuf += synBytesToStr(x); }, stderr: x => { logBuf += synBytesToStr(x); }, fetchProgress });
       yosysReady = true;
     } catch (e) { runErr = e; if (e && e.name === 'Exit') yosysReady = true; }
@@ -1526,10 +1545,12 @@ async function compileVerilog(src) {
     const raw = out && out['out.json'];
     if (!raw) {
       // Prefer Yosys' own error lines; they name the file line and the problem.
-      const errLines = clean.split('\n').map(l => l.replace(/null/g, '').trim()).filter(l => /error/i.test(l)).slice(0, 8);
+      const errLines = clean.split('\n').map(l => l.replace(/null/g, '').trim())
+        .filter(l => /error/i.test(l) && !/^(Build failed:|ERROR: Compilation failed)/.test(l)).slice(0, 8);     // slang's closing lines say nothing new
       throw new Error(errLines.length ? errLines.join('\n') : ((runErr && runErr.message) || 'Synthesis failed — no netlist produced.'));
     }
     const jsonStr = synBytesToStr(raw);
+    srcLang = lang;
     window.__lastYosysJSON = jsonStr;
     window.__lastNetlistV = out['netlist.v'] ? synBytesToStr(out['netlist.v']) : '';
     return JSON.parse(jsonStr);
@@ -1545,7 +1566,7 @@ async function compileVerilog(src) {
 // Board pins: 0-7 = switches, 8-15 = LEDs and 7-segment (a b c d e f g dp), 16 = clock (1 kHz).
 // Examples are listed in the menu under their `group`, in the order written here.
 const pinsOf = (name, first, n) => Array.from({ length: n }, (_, i) => `IO_LOC "${name}[${i}]" ${first + i};`).join('\n');
-const EXAMPLE_GROUP_ORDER = ['Gates and wires', 'Clock and counters', '7-segment display', 'UART', '1 MHz clock', 'VGA 160x120, 1 MHz', 'VGA 640x480, 25 MHz', 'RISC-V, 1 MHz', 'Buttons and LEDs', '7-segment and DIP switch'];
+const EXAMPLE_GROUP_ORDER = ['Gates and wires', 'Clock and counters', '7-segment display', 'UART', 'SystemVerilog', '1 MHz clock', 'VGA 160x120, 1 MHz', 'VGA 640x480, 25 MHz', 'RISC-V, 1 MHz', 'Buttons and LEDs', '7-segment and DIP switch'];
 const VERILOG_EXAMPLES = {
   switches: { group: 'Gates and wires', v: `// Switch passthrough — the switches drive the LEDs directly.
 // Flip a switch and its LED follows.
@@ -1831,6 +1852,9 @@ VERILOG_EXAMPLES["uart_rx"] = {"group": "UART", "v": "// UART receiver: the lett
 VERILOG_EXAMPLES["uart_echo"] = {"group": "UART", "v": "// UART echo in capitals: every letter you type comes back as a capital letter.\n// Press Run, open the UART tab, click in it and type.\nmodule top (\n  input  clk,\n  input  rx,\n  output tx\n);\n  localparam BIT = 1000 / 100;        // clocks per bit: 1 kHz clock, 100 baud\n\n  // receiver\n  reg rbusy = 0, ready = 0;\n  reg [3:0] rclk = 0, rbit = 0;\n  reg [7:0] rdata = 0;\n  always @(posedge clk) begin\n    ready <= 0;\n    if (!rbusy) begin\n      rclk <= 0;\n      rbit <= 0;\n      if (!rx) rbusy <= 1;\n    end else begin\n      if (rclk == BIT / 2) begin\n        if (rbit >= 1 && rbit <= 8) rdata <= {rx, rdata[7:1]};\n        if (rbit == 9) begin ready <= 1; rbusy <= 0; end\n      end\n      if (rclk == BIT - 1) begin rclk <= 0; rbit <= rbit + 1; end\n      else rclk <= rclk + 1;\n    end\n  end\n\n  // a-z become A-Z, everything else is unchanged\n  wire small = (rdata >= \"a\") && (rdata <= \"z\");\n  wire [7:0] reply = small ? rdata - 8'd32 : rdata;\n\n  // transmitter: a shift register, 0 = start bit, then 8 data bits, then 1 = stop bit\n  reg [9:0] shift = 10'h3FF;\n  reg [3:0] tclk = 0, left = 0;\n  always @(posedge clk) begin\n    if (ready) begin\n      shift <= {1'b1, reply, 1'b0};\n      left  <= 10;\n      tclk  <= 0;\n    end else if (left != 0) begin\n      if (tclk == BIT - 1) begin\n        tclk  <= 0;\n        shift <= {1'b1, shift[9:1]};\n        left  <= left - 1;\n      end else\n        tclk <= tclk + 1;\n    end\n  end\n  assign tx = shift[0];\nendmodule", "cst": "IO_LOC \"clk\" 16;\nIO_LOC \"tx\" 17;\nIO_LOC \"rx\" 18;\n"};
 VERILOG_EXAMPLES["uart_merhaba"] = {"board": "icebreaker", "group": "UART", "v": "// UART transmitter: sends \"Merhaba\" and a new line, then pauses, over and over.\n// Open the UART tab to read it. 100 baud: at the 1 kHz board clock a bit lasts 10 clocks.\nmodule top (\n  input  CLK,\n  output TX\n);\n  localparam CLK_HZ = 1000;\n  localparam BAUD   = 100;\n  localparam BIT    = CLK_HZ / BAUD;\n\n  reg [7:0] letter;                   // the text, one letter per index\n  reg [3:0] index = 0;                // 0-7 = letters, 8-15 = pause\n  always @(*) case (index[2:0])\n    0: letter = \"M\";\n    1: letter = \"e\";\n    2: letter = \"r\";\n    3: letter = \"h\";\n    4: letter = \"a\";\n    5: letter = \"b\";\n    6: letter = \"a\";\n    7: letter = \"\\n\";\n  endcase\n\n  reg [3:0] clocks = 0;               // clocks inside the current bit\n  reg [3:0] bitno  = 0;               // 0 = start bit, 1-8 = data, 9 = stop bit\n  wire [9:0] frame = index[3] ? 10'h3FF : {1'b1, letter, 1'b0};\n  reg out = 1;                        // an idle line is 1\n  always @(posedge CLK) begin\n    out <= frame[bitno];\n    if (clocks == BIT - 1) begin\n      clocks <= 0;\n      if (bitno == 9) begin\n        bitno <= 0;\n        index <= index + 1;           // next letter\n      end else\n        bitno <= bitno + 1;\n    end else\n      clocks <= clocks + 1;\n  end\n  assign TX = out;\nendmodule"};
 VERILOG_EXAMPLES["uart_capitals"] = {"board": "icebreaker", "group": "UART", "v": "// UART echo in capitals: every letter you type comes back as a capital letter.\n// Press Run, open the UART tab, click in it and type.\nmodule top (\n  input  CLK,\n  input  RX,\n  output TX\n);\n  localparam BIT = 1000 / 100;        // clocks per bit: 1 kHz clock, 100 baud\n\n  // receiver\n  reg rbusy = 0, ready = 0;\n  reg [3:0] rclk = 0, rbit = 0;\n  reg [7:0] rdata = 0;\n  always @(posedge CLK) begin\n    ready <= 0;\n    if (!rbusy) begin\n      rclk <= 0;\n      rbit <= 0;\n      if (!RX) rbusy <= 1;\n    end else begin\n      if (rclk == BIT / 2) begin\n        if (rbit >= 1 && rbit <= 8) rdata <= {RX, rdata[7:1]};\n        if (rbit == 9) begin ready <= 1; rbusy <= 0; end\n      end\n      if (rclk == BIT - 1) begin rclk <= 0; rbit <= rbit + 1; end\n      else rclk <= rclk + 1;\n    end\n  end\n\n  // a-z become A-Z, everything else is unchanged\n  wire small = (rdata >= \"a\") && (rdata <= \"z\");\n  wire [7:0] reply = small ? rdata - 8'd32 : rdata;\n\n  // transmitter: a shift register, 0 = start bit, then 8 data bits, then 1 = stop bit\n  reg [9:0] shift = 10'h3FF;\n  reg [3:0] tclk = 0, left = 0;\n  always @(posedge CLK) begin\n    if (ready) begin\n      shift <= {1'b1, reply, 1'b0};\n      left  <= 10;\n      tclk  <= 0;\n    end else if (left != 0) begin\n      if (tclk == BIT - 1) begin\n        tclk  <= 0;\n        shift <= {1'b1, shift[9:1]};\n        left  <= left - 1;\n      end else\n        tclk <= tclk + 1;\n    end\n  end\n  assign TX = shift[0];\nendmodule"};
+
+// SystemVerilog: sv: true gives the file the ending .sv
+VERILOG_EXAMPLES["traffic_light"] = {"group": "SystemVerilog", "sv": true, "v": "// A traffic light in SystemVerilog. The file ends in .sv, so softfpga reads it as SystemVerilog.\n// What is new compared with Verilog:\n//   logic        one type instead of reg and wire\n//   enum         the states have names, and only these values\n//   always_ff    flip-flops;  always_comb  logic without a clock\n//   '0           all bits 0, whatever the width\nmodule top (\n  input  logic clk,                   // 1 kHz\n  output logic red, yellow, green\n);\n  typedef enum logic [1:0] {RED, RED_YELLOW, GREEN, YELLOW} state_t;\n  state_t state = RED, next;\n\n  logic [11:0] ms = '0;               // time in this state\n  logic [11:0] duration;\n\n  // the outputs, how long each state lasts, and which one follows\n  always_comb begin\n    {red, yellow, green} = '0;\n    unique case (state)\n      RED:        begin red = 1;             duration = 3000; next = RED_YELLOW; end\n      RED_YELLOW: begin red = 1; yellow = 1; duration = 1000; next = GREEN;      end\n      GREEN:      begin green = 1;           duration = 3000; next = YELLOW;     end\n      YELLOW:     begin yellow = 1;          duration = 1000; next = RED;        end\n    endcase\n  end\n\n  always_ff @(posedge clk)\n    if (ms == duration - 1) begin\n      ms    <= '0;\n      state <= next;\n    end else\n      ms <= ms + 1'b1;\nendmodule", "cst": "IO_LOC \"clk\" 16;\nIO_LOC \"green\" 8;\nIO_LOC \"yellow\" 9;\nIO_LOC \"red\" 10;\n"};
 
 // Examples for the 1 MHz clock
 VERILOG_EXAMPLES["blink_1mhz"] = {"group": "1 MHz clock", "clock": 1000000, "v": "// The LED is on for half a second and off for half a second, from a 1 MHz clock.\n// Compare with \"blink\": the only change is CLK_HZ. The counter now needs 19 bits.\nmodule top (\n  input  clk,\n  output reg led\n);\n  localparam CLK_HZ = 1_000_000;\n  localparam HALF   = CLK_HZ / 2;               // clocks in half a second\n\n  reg [$clog2(HALF)-1:0] count = 0;\n  initial led = 0;\n\n  always @(posedge clk)\n    if (count == HALF - 1) begin\n      count <= 0;\n      led   <= ~led;\n    end else\n      count <= count + 1;\nendmodule", "cst": "IO_LOC \"clk\" 16;\nIO_LOC \"led\" 8;\n"};
@@ -2119,12 +2143,13 @@ function editorInit() {
 
 // Double-click a tab to rename its file. The extension is kept.
 window.renameFile = function(m) {
-  const ext = m === 'cst' ? board.cstExt : '.v';
+  const ext = m === 'cst' ? board.cstExt : isSvName(fnBuf[m]) ? '.sv' : '.v';
   let n = window.prompt('File name', fnBuf[m]);
   if (n == null) return;
   n = n.trim().replace(/[\\/:*?"<>|]/g, '');
   if (!n) return;
-  if (!new RegExp(ext.replace('.', '\\.') + '$', 'i').test(n)) n = n.replace(/\.[^.]*$/, '') + ext;
+  if (m === 'verilog' ? !/\.s?v$/i.test(n) : !new RegExp(ext.replace('.', '\\.') + '$', 'i').test(n)) n = n.replace(/\.[^.]*$/, '') + ext;
+  if (m === 'verilog' && isSvName(n) !== isSvName(fnBuf[m])) setNext('synth');      // another language: synthesize again
   fnBuf[m] = n;
   renderTabs();
 }
@@ -3805,7 +3830,7 @@ async function synRender() {
     let out;
     try {
       out = await run(['-q', '-s', 'view.ys'],
-        { 'design.v': new TextEncoder().encode(sanitize(src)), 'view.ys': SYN_VIEW[mode] },
+        { [READERS[srcLang].file]: new TextEncoder().encode(sanitize(src)), 'view.ys': SYN_VIEW[mode].replace(READERS.v.cmd, READERS[srcLang].cmd) },
         { stdout: x => { logBuf += synBytesToStr(x); }, stderr: x => { logBuf += synBytesToStr(x); } });
     } finally { synBusy = false; }
     const raw = out && out['out.json'];
@@ -4022,7 +4047,7 @@ function loadExample(name) {
   window.__lastNetlist = null;
   // softfpga-board examples bring their own pin file; iCEBreaker examples use the board's pin file
   buf   = { verilog: ex.v, cst: ex.cst || board.cstDefault };
-  fnBuf = { verilog: name + '.v', cst: ex.cst ? name + '.cst' : board.cstName };
+  fnBuf = { verilog: name + (ex.sv ? '.sv' : '.v'), cst: ex.cst ? name + '.cst' : board.cstName };
   mode = 'verilog';
   const ed = editorBox(); if (ed) ed.value = ex.v;
   renderTabs();
@@ -4070,6 +4095,23 @@ window.newFile = function() {
 }
 
 // Open: pick a .v file, a .cst file, or both at once. Each goes to its own tab.
+// Several source files opened together become one: packages first, each before the files that
+// use it. The result is named after the file with a module that no other file uses.
+function joinSources(files) {
+  const uses = (a, b) => b.names.some(n => new RegExp('\\b' + n + '\\b').test(a.code));
+  for (const f of files) {
+    f.code = f.text.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '');
+    f.names = [...f.code.matchAll(/\b(?:module|package|interface)\s+(?:automatic\s+)?(\w+)/g)].map(m => m[1]);
+    f.pkg = /\bpackage\s+(?:automatic\s+)?\w+\s*;/.test(f.code);
+  }
+  const out = [], seen = new Set();
+  const put = (f) => { if (seen.has(f)) return; seen.add(f); for (const g of files) if (g !== f && g.pkg && uses(f, g)) put(g); out.push(f); };
+  files.filter(f => f.pkg).forEach(put); files.forEach(put);
+  const top = files.find(f => !f.pkg && f.names.some(n => !files.some(g => g !== f && uses(g, { names: [n] })))) || files[0];
+  const sv = files.some(f => isSvName(f.name));
+  return { name: top.name.replace(/\.[^.]*$/, '') + (sv ? '.sv' : '.v'), text: out.map(f => `// ──── ${f.name} ────\n${f.text.trimEnd()}\n`).join('\n') };
+}
+
 window.openFile = function() {
   const inp = document.getElementById('file-input');
   inp.value = '';                         // allow re-opening the same file
@@ -4078,8 +4120,14 @@ window.openFile = function() {
     if (!list.length) return;
     syncBuf();
     let pending = list.length, last = null;
+    const sources = [];
     const done = () => {
       if (--pending) return;
+      if (sources.length > 1) {
+        const j = joinSources(sources.sort((a, b) => a.name < b.name ? -1 : 1));
+        buf.verilog = j.text; fnBuf.verilog = j.name;
+        log(`${sources.length} source files were joined into ${j.name}.`, 'ok');
+      }
       if (last) mode = last;
       const ed = editorBox(); if (ed) ed.value = buf[mode];
       renderTabs(); updateLineNums();
@@ -4091,6 +4139,7 @@ window.openFile = function() {
         const m = /\.(cst|pcf)$/i.test(f.name) ? 'cst' : 'verilog';
         buf[m] = String(r.result);
         fnBuf[m] = f.name;
+        if (m === 'verilog') sources.push({ name: f.name, text: buf[m] });
         if (m === 'verilog') { synthNl = null; window.__lastNetlist = null; detachEmu(); laForgetPins(); synSetSource(null); }  // a new design
         else if (emu) { detachEmu(); }                                                     // new pins: place again
         last = m;
@@ -4108,7 +4157,7 @@ window.openFile = function() {
 window.saveFile = async function() {
   syncBuf();
   const text = buf[mode];
-  const wantExt = mode === 'cst' ? board.cstExt : mode === 'netlist' ? ((fnBuf.netlist || '').match(/\.[^.]+$/) || ['.v'])[0] : '.v';
+  const wantExt = mode === 'cst' ? board.cstExt : mode === 'netlist' ? ((fnBuf.netlist || '').match(/\.[^.]+$/) || ['.v'])[0] : isSvName(fnBuf.verilog) ? '.sv' : '.v';
   let name = (fnBuf[mode] || '').trim() || 'untitled';
   if (!new RegExp(wantExt.replace('.','\\.')+'$','i').test(name)) {
     name = name.replace(/\.[^.]*$/, '') + wantExt;
