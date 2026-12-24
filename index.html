@@ -16,7 +16,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>softfpga — iCE40 and Gowin FPGA Emulator</title>
+<title>softfpga — iCE40 FPGA Emulator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -99,6 +99,10 @@ select:hover { border-color: var(--blue); }
   min-width: 150px; overflow: hidden;
 }
 .ex-list.open { display: block; }
+/* the groups stand side by side; a small window scrolls */
+.ex-list { width: max-content; max-width: calc(100vw - 24px); max-height: calc(100vh - 110px); overflow: auto; }
+.ex-cols { columns: 3 170px; column-gap: 0; column-rule: 1px solid var(--frame2); }
+.ex-sec { break-inside: avoid; }
 .ex-list button {
   display: block; width: 100%; text-align: left; border: none;
   border-radius: 0; background: var(--panel2); border-bottom: 1px solid var(--frame2);
@@ -135,11 +139,10 @@ select:hover { border-color: var(--blue); }
 .file-name-input:focus { outline: none; border-color: var(--blue); }
 .editor-wrap { flex: 1; display: flex; overflow: hidden; background: var(--panel2); }
 .line-nums {
-  padding: 8px 6px 8px 10px; background: #f0f1f3; color: #9aa0ab;
+  padding: 8px 6px 60px 10px; white-space: pre; background: #f0f1f3; color: #9aa0ab;
   font-family: var(--mono); font-size: 12.5px; line-height: 1.55;
   text-align: right; user-select: none; border-right: 1px solid var(--frame2); overflow: hidden;
 }
-.line-num { height: calc(12.5px * 1.55); }
 .editor-scroll { flex: 1; overflow: auto; }
 #editor {
   width: 100%; height: 100%; min-height: 100%;
@@ -323,12 +326,6 @@ button.bmax:hover { color: var(--ink2); border-color: var(--blue); }
 #board-sel { font: inherit; font-size: 11px; text-transform: none; letter-spacing: 0; padding: 1px 4px; margin-left: 8px; border: 1px solid var(--frame); border-radius: 4px; background: var(--panel2); color: var(--ink); }
 .ex-board { padding: 6px 12px; font-size: 11px; font-weight: 700; color: var(--blue-deep); background: var(--blue-dim); border-bottom: 1px solid var(--frame); cursor: default; }
 .pcb-ice { background: linear-gradient(160deg, #1d2f6b, #141f4a); }
-.pcb-tang { background: linear-gradient(160deg, #1c1d20, #0d0e10); border-color: #000; }
-.tang-leds { justify-content: center; gap: 9px; }
-.tang-leds .led-cell { flex: 0 0 auto; }
-.led.a { background: radial-gradient(circle at 38% 32%, #6e4a12, #2e1d05); border-color: #241603; }
-.led.a.on { background: radial-gradient(circle at 38% 32%, #ffe0a0, #ff9d1a); box-shadow: 0 0 9px 1px rgba(255,160,40,.85), inset 0 1px 2px rgba(255,255,255,.4); }
-.tang-btns { display: flex; justify-content: center; gap: 40px; margin: 4px 0 2px; }
 .ice-digits { display: flex; justify-content: center; gap: 8px; }
 .ice-low { display: flex; gap: 8px; margin-top: 14px; align-items: stretch; }
 .ice-box { flex: 1; border: 1px dashed rgba(255,255,255,.28); border-radius: 7px; padding: 7px 8px 6px; display: flex; flex-direction: column; }
@@ -350,6 +347,28 @@ button.ice-btn {
   background: radial-gradient(circle at 40% 35%, #6c6f76, #1d1f23); box-shadow: 0 2px 0 #0a0c10, 0 3px 4px rgba(0,0,0,.4);
 }
 button.ice-btn.down { transform: translateY(2px); background: radial-gradient(circle at 40% 35%, #ffe08a, #c99400); border-color: #fff3c4; box-shadow: 0 0 6px 1px rgba(255,210,74,.7); }
+/* CodeMirror */
+#cm-host .cm-editor { flex: 1; min-width: 0; height: 100%; font-size: 12.5px; color: #1c1f24; }
+#cm-host .cm-editor.cm-focused { outline: none; }
+#cm-host .cm-scroller { font-family: var(--mono); line-height: 1.55; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0, "clig" 0, "dlig" 0; }
+#cm-host .cm-content { padding: 8px 0; }
+#cm-host .cm-line { padding: 0 12px; }
+#cm-host .cm-gutters { background: #f0f1f3; color: #7d8490; border-right: 1px solid var(--frame2); }
+#cm-host .cm-activeLineGutter { background: #e2e6ec; color: #1c1f24; }
+#cm-host .cm-activeLine { background: rgba(31,79,191,.045); }
+#cm-host .cm-panels { font-size: 12px; }
+.tb-clk { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; }
+.tb-clk select { font: inherit; color: #1c1f24; padding: 3px 4px; border: 1px solid var(--frame); border-radius: 4px; background: #fff; }
+/* VGA monitor */
+.vga-box { flex: 1; min-height: 0; overflow: hidden; background: #23272e; display: flex; align-items: center; justify-content: center; }
+.vga-box canvas { image-rendering: pixelated; box-shadow: 0 0 0 5px #0c0e11, 0 3px 14px rgba(0,0,0,.6); }
+#vga-msg { color: #b9c0cb; font-size: 12px; padding: 20px; text-align: center; }
+/* UART terminal */
+.uart-out { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 8px 12px; background: #10151d; color: #b9f5c4; font-family: var(--mono); font-size: 13px; line-height: 1.45; white-space: pre-wrap; word-break: break-all; cursor: text; outline: none; }
+.uart-out.off { background: #fff; color: var(--muted); font-family: inherit; font-size: 12px; padding: 26px 20px; word-break: normal; cursor: default; }
+.uart-cur { background: rgba(185,245,196,.3); }
+.uart-out:focus .uart-cur { background: #b9f5c4; }
+#uart-baud { font: inherit; font-size: 11px; padding: 0 3px; }
 /* schematic tab */
 .syn-seg { display: inline-flex; border: 1px solid var(--frame); border-radius: 5px; overflow: hidden; flex-shrink: 0; }
 .syn-seg button { border: none; border-radius: 0; background: var(--panel2); color: var(--ink2); font-family: var(--mono); font-size: 11px; padding: 2px 11px; min-width: 0; box-shadow: none; }
@@ -369,7 +388,6 @@ button.file-tab {
   padding: 5px 13px; margin: 0; border: 1px solid var(--frame); border-bottom: none;
   border-radius: 6px 6px 0 0; background: #e7eaef; box-shadow: none; cursor: pointer;
 }
-button.file-tab.ro { font-style: italic; }
 button.file-tab:hover { background: #f1f3f6; border-color: var(--frame); color: var(--ink2); }
 button.file-tab.active {
   background: var(--panel2); color: var(--ink); font-weight: 600;
@@ -431,12 +449,13 @@ button.file-tab.active {
 ::-webkit-scrollbar-thumb { background: var(--frame); border-radius: 5px; border: 2px solid var(--panel); }
 ::-webkit-scrollbar-thumb:hover { background: #aab; }
 </style>
+<script src="codemirror.bundle.js"></script>
 </head>
 <body>
 
 <header>
   <div class="logo">soft<span>fpga</span></div>
-  <span class="ver">v2.31</span>
+  <span class="ver">v2.36</span>
   <span style="font-size:11px;color:var(--muted)"><span class="status-dot" id="sdot"></span><span id="stxt">idle</span></span>
 </header>
 
@@ -454,6 +473,7 @@ button.file-tab.active {
   <button class="primary" id="compile-btn" onclick="doCompile()">⚡ Synthesize</button>
   <button id="pnr-btn" onclick="doPnR()">📍 Place &amp; Route</button>
   <button id="run-btn" class="run-btn" onclick="toggleRun()">▶ Run</button>
+  <label class="tb-clk">Clock <select id="clk-sel" onchange="setClock(this.value)"><option value="1000">1 kHz</option><option value="1000000">1 MHz</option><option value="25000000">25 MHz</option></select></label>
   <div class="tb-spacer"></div>
   <button onclick="showHelp()">❓ Help</button>
 </div>
@@ -465,9 +485,9 @@ button.file-tab.active {
     <div class="file-tabs">
       <button class="file-tab active" id="tab-verilog" onclick="setMode('verilog')" ondblclick="renameFile('verilog')" title="Design file — double-click to rename">untitled.v</button>
       <button class="file-tab" id="tab-cst" onclick="setMode('cst')" ondblclick="renameFile('cst')" title="Constraints file (pin assignment) — double-click to rename">untitled.cst</button>
-      <button class="file-tab ro" id="tab-netlist" onclick="setMode('netlist')" title="The netlist Synthesize made, as a Verilog file of the chip's cells — read-only" style="display:none">netlist.vg</button>
     </div>
-    <div class="editor-wrap">
+    <div class="editor-wrap" id="cm-host" style="display:none"></div>
+    <div class="editor-wrap" id="plain-editor">
       <div class="line-nums" id="lnums"></div>
       <div class="editor-scroll">
         <textarea id="editor" spellcheck="false" autocomplete="off" oninput="onEdit()"></textarea>
@@ -479,6 +499,8 @@ button.file-tab.active {
         <span class="btabs">
           <button class="btab active" id="btab-console" onclick="showBottom('console')">Console</button>
           <button class="btab" id="btab-la" onclick="showBottom('la')">Logic analyzer</button>
+          <button class="btab" id="btab-uart" onclick="showBottom('uart')">UART</button>
+          <button class="btab" id="btab-vga" onclick="showBottom('vga')">VGA</button>
           <button class="btab" id="btab-syn" onclick="showBottom('syn')">Schematic</button>
         </span>
         <button class="bmax" id="bottom-max" onclick="toggleBottomMax()" title="Fill the window with this panel">⤢ Enlarge</button>
@@ -494,9 +516,21 @@ button.file-tab.active {
         <div class="la-pins" id="la-pins"></div>
         <div class="la-plot" id="la-plot"></div>
       </div>
+      <div class="la-pane" id="uart-pane" style="display:none">
+        <div class="la-bar">
+          <label>Baud <select id="uart-baud" onchange="uartSetBaud(this.value)"></select></label>
+          <span class="la-span">8N1</span>
+          <span id="uart-stat" class="la-hint"></span>
+        </div>
+        <pre class="uart-out" id="uart-out" tabindex="0"></pre>
+      </div>
+      <div class="la-pane" id="vga-pane" style="display:none">
+        <div class="la-bar"><span class="la-span">Monitor</span><span id="vga-stat" class="la-hint"></span></div>
+        <div class="vga-box" id="vga-box"><canvas id="vga-cv" style="display:none"></canvas><div id="vga-msg"></div></div>
+      </div>
       <div class="la-pane" id="syn-pane" style="display:none">
         <div class="la-bar">
-          <span class="syn-seg"><button id="syn-gates" class="on" onclick="synSetMode('gates')" title="AND / OR / NOT gates and flip-flops">Gates</button><button id="syn-rtl" onclick="synSetMode('rtl')" title="Word-level blocks: adders, muxes, registers">RTL</button><button id="syn-chip" onclick="synSetMode('chip')" title="The chip's own cells, the netlist the board runs: LUTs, ALUs, flip-flops">Chip</button></span>
+          <span class="syn-seg"><button id="syn-gates" class="on" onclick="synSetMode('gates')" title="AND / OR / NOT gates and flip-flops">Gates</button><button id="syn-rtl" onclick="synSetMode('rtl')" title="Word-level blocks: adders, muxes, registers">RTL</button></span>
           <button onclick="synOpenWindow()" title="Open this drawing in a new browser tab">↗ New window</button>
           <span id="syn-stat" class="la-read"></span>
           <span class="la-hint">scroll = zoom · drag = pan · double-click = fit</span>
@@ -511,7 +545,7 @@ button.file-tab.active {
 
   <!-- MIDDLE: the virtual FPGA board (always present) -->
   <div class="col col-board">
-    <div class="phead"><span>FPGA Board</span><select id="board-sel" onchange="setBoard(this.value)" title="Which board to use"><option value="softfpga">softfpga board</option><option value="icebreaker">iCEBreaker</option><option value="tangnano9k">Tang Nano 9K</option></select><span id="io-count" style="font-weight:400;text-transform:none;color:var(--muted)"></span></div>
+    <div class="phead"><span>FPGA Board</span><select id="board-sel" onchange="setBoard(this.value)" title="Which board to use"><option value="softfpga">softfpga board</option><option value="icebreaker">iCEBreaker</option></select><span id="io-count" style="font-weight:400;text-transform:none;color:var(--muted)"></span></div>
     <div class="board-stage">
       <div class="pcb" id="pcb-softfpga">
         <div class="board-row-title">LEDs · pins 15 … 8</div>
@@ -535,11 +569,9 @@ button.file-tab.active {
         <div class="board-row-title">Switches · pins 7 … 0</div>
         <div class="sw-row dip" id="sw-grid"></div>
 
-        <div class="pcb-stencil">iCE40UP5K · softfpga board<br><span class="pcb-clk">clock = pin 16 · 1 kHz</span></div>
+        <div class="pcb-stencil">iCE40UP5K · softfpga board<br><span class="pcb-clk">clock = pin 16 · <span id="pcb-hz">1 kHz</span></span></div>
       </div>
       <div class="pcb pcb-ice" id="pcb-icebreaker" style="display:none">
-      </div>
-      <div class="pcb pcb-tang" id="pcb-tangnano9k" style="display:none">
       </div>
     </div>
   </div>
@@ -550,9 +582,9 @@ button.file-tab.active {
     <div class="info-body">
       <div class="info-card">
         <h4>Device</h4>
-        <div class="info-row"><span class="k">Chip</span><span class="v" id="dev-chip">iCE40UP5K</span></div>
-        <div class="info-row"><span class="k">Logic cells</span><span class="v" id="dev-luts">5280 LUTs</span></div>
-        <div class="info-row"><span class="k">Flip-flops</span><span class="v" id="dev-ffs">5280 FFs</span></div>
+        <div class="info-row"><span class="k">Chip</span><span class="v">iCE40UP5K</span></div>
+        <div class="info-row"><span class="k">Logic cells</span><span class="v">5280 LUTs</span></div>
+        <div class="info-row"><span class="k">Flip-flops</span><span class="v">5280 FFs</span></div>
       </div>
       <div class="info-card">
         <h4>Board pins</h4>
@@ -584,16 +616,20 @@ button.file-tab.active {
 const BOARD = {
   id: 'softfpga',
   name: 'softfpga board',
-  family: 'ice40', chip: 'iCE40UP5K', lutMax: 5280, ffMax: 5280,
   cstExt: '.cst',
   clkPin: 16,
   pinInfo(pin) {
     if (pin >= 0 && pin <= 7)  return { kind: 'sw',  bit: pin,     dir: 'input',  label: 'switch sw' + pin };
     if (pin >= 8 && pin <= 15) return { kind: 'led', bit: pin - 8, dir: 'output', label: 'LED led' + (pin - 8) };
     if (pin === 16)            return { kind: 'clk', bit: 0,       dir: 'input',  label: 'clock' };
+    if (pin === 17)            return { kind: 'tx',  bit: 0,       dir: 'output', label: 'UART TX (to the terminal)' };
+    if (pin === 18)            return { kind: 'rx',  bit: 0,       dir: 'input',  label: 'UART RX (from the terminal)' };
+    if (pin >= 19 && pin <= 26) return { kind: 'vga', bit: pin - 19, dir: 'output', label: 'VGA ' + ['hsync', 'vsync', 'red 0', 'red 1', 'green 0', 'green 1', 'blue 0', 'blue 1'][pin - 19] };
     return null;
   },
-  pinHelp: 'pins 0-7 = switches, 8-15 = LEDs + hex display, 16 = clock',
+  uart: { tx: 17, rx: 18 },
+  vga: true,
+  pinHelp: 'pins 0-7 = switches, 8-15 = LEDs + hex display, 16 = clock, 17 = UART TX, 18 = UART RX, 19-26 = VGA',
 };
 
 // ══════════════════════════════════════════════════════════════
@@ -615,19 +651,21 @@ ICE_PIN[37] = { kind: 'led', bit: 6, dir: 'output', low: true, label: 'green LED
 ICE_PIN[44] = { kind: 'segsel', bit: 0, dir: 'output', label: '7-segment digit select (1 = right digit)' };
 [43, 38, 34, 31, 42, 36, 32, 28].forEach((p, i) => { ICE_PIN[p] = { kind: 'sw', bit: i, dir: 'input', label: 'DIP switch ' + (i + 1) }; });
 // pins of the board that softfpga does not draw; a design may still use them (watch them in the logic analyzer)
-Object.entries({ 6: 'UART RX', 9: 'UART TX', 39: 'RGB LED red', 40: 'RGB LED green', 41: 'RGB LED blue',
+ICE_PIN[9] = { kind: 'tx', bit: 0, dir: 'output', label: 'UART TX (to the terminal)' };
+ICE_PIN[6] = { kind: 'rx', bit: 0, dir: 'input', label: 'UART RX (from the terminal)' };
+Object.entries({ 39: 'RGB LED red', 40: 'RGB LED green', 41: 'RGB LED blue',
   15: 'flash SCK', 16: 'flash SS', 14: 'flash IO0', 17: 'flash IO1', 12: 'flash IO2', 13: 'flash IO3' })
   .forEach(([p, label]) => { ICE_PIN[p] = { kind: 'pin', bit: 0, label: label + ' (not drawn)' }; });
 
 const ICEBREAKER = {
   id: 'icebreaker',
   name: 'iCEBreaker',
-  family: 'ice40', chip: 'iCE40UP5K', lutMax: 5280, ffMax: 5280,
   cstExt: '.pcf',
   cstName: 'icebreaker.pcf',
   clkPin: 35,
   pinInfo(pin) { return ICE_PIN[pin] || null; },
-  pinHelp: 'CLK 35 · BTN_N 10 · BTN1-3 20 19 18 · LED1-5 26 27 25 23 21 · LEDR_N 11 · LEDG_N 37 · 7-segment a-g 4 2 47 45 3 48 46, select 44 · DIP 43 38 34 31 42 36 32 28',
+  uart: { tx: 9, rx: 6 },
+  pinHelp: 'CLK 35 · TX 9 · RX 6 · BTN_N 10 · BTN1-3 20 19 18 · LED1-5 26 27 25 23 21 · LEDR_N 11 · LEDG_N 37 · 7-segment a-g 4 2 47 45 3 48 46, select 44 · DIP 43 38 34 31 42 36 32 28',
   // The board's own constraint file. Every pin has a name; -nowarn means "skip this line
   // if the design has no port of that name", so one file serves every design.
   cstDefault: `# iCEBreaker pin file. softfpga runs the clock at 1 kHz; the real board has 12 MHz.
@@ -692,79 +730,7 @@ set_io -nowarn LED_GRN_N  40
 set_io -nowarn LED_BLU_N  41
 `,
 };
-
-// ══════════════════════════════════════════════════════════════
-//  Tang Nano 9K  (Sipeed, Gowin GW1NR-9C, QN88P)
-//  Six LEDs and two buttons, all active low, and the 27 MHz crystal on
-//  pin 52 (1 kHz here). Pin numbers are those of Sipeed's schematic and of
-//  the constraint files in Sipeed's TangNano-9K-example repository.
-//  Synthesis uses Yosys' Gowin library, the same cells Gowin's own tools use.
-// ══════════════════════════════════════════════════════════════
-const TANG_PIN = {};
-TANG_PIN[52] = { kind: 'clk', bit: 0, dir: 'input', label: 'clock (27 MHz crystal on the real board)' };
-[10, 11, 13, 14, 15, 16].forEach((p, i) => { TANG_PIN[p] = { kind: 'led', bit: i, dir: 'output', low: true, label: `LED${i} (lit at 0)` }; });
-// S1 is pin 4 and S2 pin 3: the switches S1 and S2 in Sipeed's schematic (revision 6202,
-// "Fixed the silkscreen of S1 and S2"). The schematic's net names, PIN3_..._BUTTON_S1 and
-// PIN4_..._JTAG_SEL_S2, still carry the old labels.
-TANG_PIN[4] = { kind: 'btn', bit: 0, dir: 'input', low: true, label: 'button S1 (0 when pressed)' };
-TANG_PIN[3] = { kind: 'btn', bit: 1, dir: 'input', low: true, label: 'button S2 (0 when pressed)' };
-// Every other user pin of the board (Sipeed's pinout and schematic): the two 24-pin
-// headers, the USB serial and the SPI flash. softfpga does not draw them, but a design
-// may use them and the logic analyzer shows them. An input on such a pin reads 1, as
-// the pin's pull-up holds it (PULL_MODE=UP, the Gowin default).
-Object.entries({
-  // left header
-  38: 'IOB31B · TF_CS', 37: 'IOB31A · TF_MOSI', 36: 'IOB29B · TF_SCLK', 39: 'IOB33A · TF_MISO',
-  25: 'IOB8A', 26: 'IOB8B', 27: 'IOB11A', 28: 'IOB11B', 29: 'IOB13A', 30: 'IOB13B',
-  33: 'IOB23A · RGB_DE', 34: 'IOB23B · RGB_VS', 40: 'IOB33B · RGB_HS', 35: 'IOB29A · RGB_CK',
-  41: 'IOB41A · RGB_B7', 42: 'IOB41B · RGB_B6', 51: 'IOR17B · RGB_B5', 53: 'IOR15B · RGB_B4',
-  54: 'IOR15A · RGB_B3', 55: 'IOR14B · RGB_G7', 56: 'IOR14A · RGB_G6', 57: 'IOR13A · RGB_G5',
-  68: 'IOT42B · RGB_G4 · HDMI_CKN', 69: 'IOT42A · RGB_G3 · HDMI_CKP',
-  // right header
-  63: 'IOR5A · RGB_INIT', 86: 'IOT8A · RGB_BL', 85: 'IOT8B', 84: 'IOT10A', 83: 'IOT10B',
-  82: 'IOT11A', 81: 'IOT11B', 80: 'IOT12A', 79: 'IOT12B',
-  77: 'IOT37A · SPILCD_MO', 76: 'IOT37B · SPILCD_CK',
-  75: 'IOT38A · RGB_R3 · HDMI_D2P', 74: 'IOT38B · RGB_R4 · HDMI_D2N', 73: 'IOT39A · RGB_R5 · HDMI_D1P',
-  72: 'IOT39B · RGB_R6 · HDMI_D1N', 71: 'IOT41A · RGB_R7 · HDMI_D0P', 70: 'IOT41B · RGB_G2 · HDMI_D0N',
-  48: 'IOR24B · SPILCD_CS', 49: 'IOR24A · SPILCD_RS', 31: 'IOB15A · RGB_INIT', 32: 'IOB15B · RGB_INIT',
-  // on the board, not on a header
-  17: 'IOB2A · UART TX (USB serial)', 18: 'IOB2B · UART RX (USB serial)', 47: 'IOB43B · SPILCD_EN',
-  59: 'IOR12B · SPI flash clock', 60: 'IOR12A · SPI flash CS', 61: 'IOR11B · SPI flash MOSI', 62: 'IOR11A · SPI flash MISO' })
-  .forEach(([p, label]) => { TANG_PIN[p] = { kind: 'pin', bit: 0, label: label + ' (not drawn)' }; });
-
-const TANGNANO9K = {
-  id: 'tangnano9k',
-  name: 'Tang Nano 9K',
-  family: 'gowin', chip: 'GW1NR-9C', lutMax: 8640, ffMax: 6480,
-  cstExt: '.cst',
-  cstName: 'tangnano9k.cst',
-  clkPin: 52,
-  pinInfo(pin) { return TANG_PIN[pin] || null; },
-  pinHelp: 'clock 52 · LED0-LED5 10 11 13 14 15 16 · S1 4 · S2 3 · UART TX 17, RX 18 · header pins 25-42, 48-57, 63, 68-86',
-  pullUp: true,                 // an input on a pin that is not drawn reads 1
-  // A new design starts from this file: every pin of the board, commented out, as in Gowin IDE
-  // one line per port bit. Remove the // in front of the lines the design needs.
-  cstDefault: `// Tang Nano 9K pins. softfpga runs the clock at 1 kHz; the real board has a 27 MHz crystal.
-// Remove the // in front of the lines your design needs, and use your own port names.
-// The same file works in Gowin IDE.
-//
-// IO_LOC "clk"    52;   // clock
-//
-// IO_LOC "led[0]" 10;   // LED0, lit at 0
-// IO_LOC "led[1]" 11;   // LED1
-// IO_LOC "led[2]" 13;   // LED2
-// IO_LOC "led[3]" 14;   // LED3
-// IO_LOC "led[4]" 15;   // LED4
-// IO_LOC "led[5]" 16;   // LED5
-//
-// IO_LOC "btn1"    4;   // button S1, 0 while pressed
-// IO_LOC "btn2"    3;   // button S2, 0 while pressed
-//
-// IO_LOC "uart_tx" 17;  // USB serial, not drawn here
-// IO_LOC "uart_rx" 18;
-`,
-};
-const BOARDS = { softfpga: BOARD, icebreaker: ICEBREAKER, tangnano9k: TANGNANO9K };
+const BOARDS = { softfpga: BOARD, icebreaker: ICEBREAKER };
 
 // ══════════════════════════════════════════════════════════════
 //  CONSTRAINTS  (the .cst file)
@@ -867,14 +833,9 @@ function placeAndRoute(netlist, constraintText, board) {
 //  Flip-flops are edge-driven: each one samples when ITS clock net
 //  has an edge, so derived clocks and buttons-as-clocks work too.
 // ══════════════════════════════════════════════════════════════
-// LUTs of a netlist, without the tables that stand for a Gowin ALU or wide-LUT mux
-// (those are counted as the cells they are).
-function lutCount(nl) { return (nl.luts || []).filter(l => !l.cell).length; }
-
 class ICE40Emu {
   constructor(nl) {
-    this.lutMax = nl.lutMax || 5280;
-    if (lutCount(nl) > this.lutMax) throw new Error(`LUT count ${lutCount(nl)} > ${this.lutMax} (${nl.chip || 'iCE40UP5K'})`);
+    if ((nl.luts||[]).length > 5280) throw new Error(`LUT count ${nl.luts.length} > 5280 (iCE40UP5K)`);
     this.luts    = nl.luts    || [];
     this.ffs     = nl.ffs     || [];
     this.ios     = nl.ios     || [];
@@ -961,8 +922,7 @@ class ICE40Emu {
         const sr = ff.sr_net ? this.rd(ff.sr_net) : 0;
         const d  = this.rd(ff.d_net);
         if (ff.sr_async)          return sr ? ff.sr_val : (en ? d : q);
-        if (ff.e_net && ff.sr_net && !ff.sr_first) return en ? (sr ? ff.sr_val : d) : q;   // SB_DFFESR/ESS: enable gates the sync reset
-        // Gowin DFFRE/DFFSE (sr_first): the sync reset/set acts whether or not the enable is on
+        if (ff.e_net && ff.sr_net) return en ? (sr ? ff.sr_val : d) : q;   // SB_DFFESR/ESS: enable gates the sync reset
         return sr ? ff.sr_val : (en ? d : q);
       });
       fire.forEach((ff, k) => { const qn = this._q(ff); if (this.rd(qn) !== next[k]) { this.nets[qn] = next[k]; changed = true; } });
@@ -1001,7 +961,7 @@ class ICE40Emu {
     this.prevClk = this.ffs.map(ff => this.rd(this._c(ff)));        // no edge at power-up
     this.propagate();
   }
-  util()        { return (lutCount(this)/this.lutMax*100).toFixed(1); }
+  util()        { return (this.luts.length/5280*100).toFixed(1); }
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -1010,8 +970,7 @@ class ICE40Emu {
 //  Handles: SB_LUT4 → lut, SB_CARRY → carry, SB_DFF* → ff,
 //           top-level ports → ports (pins are assigned later, by Place & Route)
 // ══════════════════════════════════════════════════════════════
-function yosysJsonToNetlist(yj, family) {
-  family = family || 'ice40';
+function yosysJsonToNetlist(yj) {
   // Find the user's top module: the one Yosys marked as top, else one named
   // 'top', else the module with the most cells.
   const allMods = Object.entries(yj.modules || {});
@@ -1065,15 +1024,7 @@ function yosysJsonToNetlist(yj, family) {
     }
   }
 
-  // Gowin netlists drive constants from GND and VCC cells.
-  const constBit = {};
-  for (const cell of Object.values(cells)) {
-    if (cell.type === 'GND') for (const b of (cell.connections.G || [])) constBit[b] = 'const0';
-    if (cell.type === 'VCC') for (const b of (cell.connections.V || [])) constBit[b] = 'const1';
-  }
-
   function bname(bit) {
-    if (typeof bit === 'number' && constBit[bit]) return constBit[bit];
     if (bit === '0' || bit === 0) return 'const0';
     if (bit === '1' || bit === 1) return 'const1';
     if (bit === 'x' || bit === 'z') return 'const0';
@@ -1106,95 +1057,10 @@ function yosysJsonToNetlist(yj, family) {
 
   const luts = [], ffs = [], carries = [], unsupported = {};
   const pin = (cell, p) => { const b = (cell.connections[p]||[])[0]; return b==null ? 'const0' : bname(b); };
-  const outNet = (cell, p, cname) => { const b = (cell.connections[p] || [])[0]; return b == null ? null : bname(b); };
-  const gowin = { alu: 0, mux: 0, inv: 0 };
-
-  // A parameter as a number: Yosys writes "1000" (binary digits) or a plain number.
-  const num = (raw, dflt) => {
-    if (raw === undefined || raw === null) return dflt;
-    const t = String(raw);
-    if (/^[01]+$/.test(t) && t.length > 1) return parseInt(t, 2);
-    if (/^[01x]+$/.test(t)) return parseInt(t.replace(/x/g, '0'), 2);
-    return parseLutInit(raw);
-  };
-  // A 4-input table from a function of (I0, I1, I2, I3).
-  const table = (f) => { let tt = 0; for (let a = 0; a < 16; a++) if (f(a & 1, (a >> 1) & 1, (a >> 2) & 1, (a >> 3) & 1)) tt |= 1 << a; return tt; };
-  // Gowin ALU (Yosys techlibs/gowin/cells_sim.v): SUM = S ^ CIN, COUT = S ? CIN : C,
-  // with S and C set by ALU_MODE.
-  const ALU_SC = [
-    (i0, i1, i3) => [i0 ^ i1, i0],                      // 0 ADD
-    (i0, i1, i3) => [i0 ^ (1 - i1), i0],                // 1 SUB
-    (i0, i1, i3) => [i3 ? i0 ^ i1 : i0 ^ (1 - i1), i0], // 2 ADDSUB
-    (i0, i1, i3) => [i0 ^ (1 - i1), 1],                 // 3 NE
-    (i0, i1, i3) => [i0 ^ (1 - i1), i0],                // 4 GE
-    (i0, i1, i3) => [(1 - i0) ^ i1, i1],                // 5 LE
-    (i0, i1, i3) => [i0, 0],                            // 6 CUP
-    (i0, i1, i3) => [1 - i0, 1],                        // 7 CDN
-    (i0, i1, i3) => [i3 ? i0 : 1 - i0, i0],             // 8 CUPCDN
-    (i0, i1, i3) => [(i0 & i1) ^ i3, i0 & i1],          // 9 MULT
-  ];
-
-  // Gowin cells → the emulator's LUTs and flip-flops. Returns false for a cell it does not know.
-  function gowinCell(cname, cell) {
-    const t = cell.type;
-    let m;
-    if (t === 'GND' || t === 'VCC') return true;                       // constants, handled by bname
-    if ((m = t.match(/^LUT([1-4])$/))) {
-      const k = Number(m[1]), ins = ['I0', 'I1', 'I2', 'I3'].map((p, i) => i < k ? pin(cell, p) : 'const0');
-      luts.push({ id: cname, inputs: ins, truth_table: num(cell.parameters?.INIT, 0) & ((1 << (1 << k)) - 1),
-                  out: outNet(cell, 'F') || `lut_out_${cname}` });
-      return true;
-    }
-    if (t === 'INV') {
-      gowin.inv++;
-      luts.push({ id: cname, inputs: [pin(cell, 'I'), 'const0', 'const0', 'const0'], truth_table: 1, out: outNet(cell, 'O') || `inv_out_${cname}`, comment: 'INV' });
-      return true;
-    }
-    if (/^MUX2(_LUT[5-8])?$/.test(t)) {                                  // O = S0 ? I1 : I0
-      gowin.mux++;
-      luts.push({ id: cname, cell: t, comment: `${t}: O = S0 ? I1 : I0`, inputs: [pin(cell, 'I0'), pin(cell, 'I1'), pin(cell, 'S0'), 'const0'],
-                  truth_table: table((i0, i1, s) => s ? i1 : i0), out: outNet(cell, 'O') || `mux_out_${cname}` });
-      return true;
-    }
-    if (t === 'ALU') {
-      const mode = num(cell.parameters?.ALU_MODE, 0), sc = ALU_SC[mode];
-      if (!sc) { unsupported[`ALU (ALU_MODE=${mode})`] = (unsupported[`ALU (ALU_MODE=${mode})`] || 0) + 1; return true; }
-      gowin.alu++;
-      const ins = [pin(cell, 'I0'), pin(cell, 'I1'), pin(cell, 'I3'), pin(cell, 'CIN')];
-      const sum = outNet(cell, 'SUM'), cout = outNet(cell, 'COUT');
-      if (sum)  luts.push({ id: cname + '.SUM',  cell: 'ALU', comment: `ALU mode ${mode}: SUM`,  inputs: ins, out: sum,
-                            truth_table: table((i0, i1, i3, ci) => sc(i0, i1, i3)[0] ^ ci) });
-      if (cout) luts.push({ id: cname + '.COUT', cell: 'ALU', comment: `ALU mode ${mode}: COUT`, inputs: ins, out: cout,
-                            truth_table: table((i0, i1, i3, ci) => { const [S, C] = sc(i0, i1, i3); return S ? ci : C; }) });
-      return true;
-    }
-    // DFF[N][S|R|P|C][E]: N = falling edge; S/R = synchronous set/reset, P/C = asynchronous
-    // preset/clear; E = clock enable. Set and preset types start at 1 unless INIT says otherwise.
-    if ((m = t.match(/^DFF(N?)([SRPC]?)(E?)$/))) {
-      const qn = outNet(cell, 'Q');
-      const ff = { id: cname, type: t, d_net: pin(cell, 'D'), q_net: qn || `ff_q_${cname}`, c_net: pin(cell, 'CLK'),
-                   init: num(cell.parameters?.INIT, m[2] === 'S' || m[2] === 'P' ? 1 : 0) & 1 };
-      if (m[1]) ff.neg = true;
-      if (m[3]) ff.e_net = pin(cell, 'CE');
-      if (m[2]) {
-        ff.sr_net = pin(cell, { S: 'SET', R: 'RESET', P: 'PRESET', C: 'CLEAR' }[m[2]]);
-        ff.sr_val = m[2] === 'S' || m[2] === 'P' ? 1 : 0;
-        if (m[2] === 'P' || m[2] === 'C') ff.sr_async = true;
-        else ff.sr_first = true;
-      }
-      ffs.push(ff);
-      return true;
-    }
-    return false;
-  }
 
   for (const [cname, cell] of Object.entries(cells)) {
     const t = cell.type;
     if (t === '$scopeinfo') continue;               // bookkeeping cell, not hardware
-    if (family === 'gowin') {
-      if (!gowinCell(cname, cell)) unsupported[t] = (unsupported[t] || 0) + 1;
-      continue;
-    }
     if (t === 'SB_LUT4') {
       // LUTs — keyed by OUTPUT NET so downstream cells can read them.
       const raw = cell.parameters?.LUT_INIT ?? cell.parameters?.lut_init ?? '0';
@@ -1246,13 +1112,8 @@ function yosysJsonToNetlist(yj, family) {
     }
   }
 
-  if (family === 'gowin') {
-    const nLut = luts.filter(l => !l.cell).length;
-    log(`Converted: ${nLut} LUTs${gowin.alu ? ` · ${gowin.alu} ALUs` : ''}${gowin.mux ? ` · ${gowin.mux} MUX2` : ''} · ${ffs.length} FFs · ${plist.length} port bits`, 'ok');
-  } else {
-    log(`Converted: ${luts.length} LUTs · ${carries.length} carries · ${ffs.length} FFs · ${plist.length} port bits`, 'ok');
-  }
-  return { top: modName, family, luts, ffs, carries, alus: gowin.alu, muxes: gowin.mux, ports: plist, ios: [], inputs: [] };
+  log(`Converted: ${luts.length} LUTs · ${carries.length} carries · ${ffs.length} FFs · ${plist.length} port bits`, 'ok');
+  return { top: modName, luts, ffs, carries, ports: plist, ios: [], inputs: [] };
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -1267,16 +1128,8 @@ let yosysRun = null, synBusy = false, yosysReady = false;
 // VeriSim uses, so both tools draw the same circuit for the same design. The unpinned
 // "latest" build changes without notice and has grown to 79 MB.
 const YOSYS_VERSION = '0.66.1164';
-// The same script shape as VeriSim, with the chip's mapping in place of `synth`.
-// The same netlist as a Verilog file of the chip's cells, written the way Gowin EDA writes
-// its .vg: one instance per cell, parameters as defparam, generated names as genN.
-const NETLIST_V = 'write_verilog -noattr -simple-lhs -defparam -renameprefix gen netlist.v';
-const SYN_SCRIPTS = {
-  ice40: 'synth_ice40 -nocarry -nobram -flatten; delete t:$scopeinfo; write_json out.json; ' + NETLIST_V,
-  // Tang Nano 9K: LUTs, ALU carry chains, wide-LUT muxes and flip-flops, the cells Gowin's own
-  // synthesis uses too. Block RAM, LUT RAM, DSP multipliers and I/O buffers are left out (not modeled).
-  gowin: 'synth_gowin -nobram -nolutram -nodsp -noiopads; delete t:$scopeinfo; write_json out.json; ' + NETLIST_V,
-};
+// The same script shape as VeriSim, with the iCE40 mapping in place of `synth`.
+const SYN_SCRIPT = 'synth_ice40 -nocarry -nobram -flatten; delete t:$scopeinfo; write_json out.json';
 
 function sanitize(s){                                 // fix invisible/smart chars from slides (NBSP, smart quotes, zero-width)
   return s.replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g,' ')
@@ -1410,8 +1263,20 @@ async function loadYosys() {
   return yosysRun;
 }
 
+// This Yosys build uses a recent WebAssembly feature (exception handling with exnref).
+// Browsers older than Safari / iOS 18.4, Chrome 137 or Firefox 131 cannot load it and
+// fail with a cryptic "WebAssembly.Module doesn't parse at byte 27". Check first and say so.
+function wasmTooOld() {
+  try {
+    if (typeof WebAssembly === 'undefined') return true;
+    // the smallest module that mentions exnref: one function type returning it
+    return !WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 0x60, 0, 1, 0x69]));
+  } catch (_) { return true; }
+}
+
 async function compileVerilog(src) {
   if (synBusy) throw new Error('A synthesis is already running.');      // reentrancy guard
+  if (wasmTooOld()) throw new Error(`This browser is too old to run Yosys ${YOSYS_VERSION}.\nIt needs Safari or iOS 18.4, Chrome 137, Edge 137 or Firefox 131, or newer. Update the browser (on an iPhone or iPad: update iOS) and try again.`);
   synBusy = true;
   let logBuf = '';
   try {
@@ -1441,7 +1306,7 @@ async function compileVerilog(src) {
       progress(msg);
     }, 500) : null;
     try {
-      out = await run(['-q', '-p', 'read_verilog design.v; ' + SYN_SCRIPTS[board.family]],
+      out = await run(['-q', '-p', 'read_verilog design.v; ' + SYN_SCRIPT],
         { 'design.v': new TextEncoder().encode(sanitize(src)) },
         { stdout: x => { logBuf += synBytesToStr(x); }, stderr: x => { logBuf += synBytesToStr(x); }, fetchProgress });
       yosysReady = true;
@@ -1466,7 +1331,6 @@ async function compileVerilog(src) {
     }
     const jsonStr = synBytesToStr(raw);
     window.__lastYosysJSON = jsonStr;
-    window.__lastNetlistV = out['netlist.v'] ? synBytesToStr(out['netlist.v']) : '';
     return JSON.parse(jsonStr);
   } finally {
     synBusy = false;
@@ -1480,7 +1344,7 @@ async function compileVerilog(src) {
 // Board pins: 0-7 = switches, 8-15 = LEDs and 7-segment (a b c d e f g dp), 16 = clock (1 kHz).
 // Examples are listed in the menu under their `group`, in the order written here.
 const pinsOf = (name, first, n) => Array.from({ length: n }, (_, i) => `IO_LOC "${name}[${i}]" ${first + i};`).join('\n');
-const EXAMPLE_GROUP_ORDER = ['Gates and wires', 'Clock and counters', '7-segment display', 'Buttons and LEDs', '7-segment and DIP switch'];
+const EXAMPLE_GROUP_ORDER = ['Gates and wires', 'Clock and counters', '7-segment display', 'UART', '1 MHz clock', 'VGA 160x120, 1 MHz', 'VGA 640x480, 25 MHz', 'Buttons and LEDs', '7-segment and DIP switch'];
 const VERILOG_EXAMPLES = {
   switches: { group: 'Gates and wires', v: `// Switch passthrough — the switches drive the LEDs directly.
 // Flip a switch and its LED follows.
@@ -1760,6 +1624,27 @@ IO_LOC "dp" 15;
 ` },
 };
 
+// UART examples for both boards
+VERILOG_EXAMPLES["uart_tx"] = {"group": "UART", "v": "// UART transmitter: sends \"Merhaba\" and a new line, then pauses, over and over.\n// Open the UART tab to read it. 100 baud: at the 1 kHz board clock a bit lasts 10 clocks.\nmodule top (\n  input  clk,\n  output tx\n);\n  localparam CLK_HZ = 1000;\n  localparam BAUD   = 100;\n  localparam BIT    = CLK_HZ / BAUD;\n\n  reg [7:0] letter;                   // the text, one letter per index\n  reg [3:0] index = 0;                // 0-7 = letters, 8-15 = pause\n  always @(*) case (index[2:0])\n    0: letter = \"M\";\n    1: letter = \"e\";\n    2: letter = \"r\";\n    3: letter = \"h\";\n    4: letter = \"a\";\n    5: letter = \"b\";\n    6: letter = \"a\";\n    7: letter = \"\\n\";\n  endcase\n\n  reg [3:0] clocks = 0;               // clocks inside the current bit\n  reg [3:0] bitno  = 0;               // 0 = start bit, 1-8 = data, 9 = stop bit\n  wire [9:0] frame = index[3] ? 10'h3FF : {1'b1, letter, 1'b0};\n  reg out = 1;                        // an idle line is 1\n  always @(posedge clk) begin\n    out <= frame[bitno];\n    if (clocks == BIT - 1) begin\n      clocks <= 0;\n      if (bitno == 9) begin\n        bitno <= 0;\n        index <= index + 1;           // next letter\n      end else\n        bitno <= bitno + 1;\n    end else\n      clocks <= clocks + 1;\n  end\n  assign tx = out;\nendmodule", "cst": "IO_LOC \"clk\" 16;\nIO_LOC \"tx\" 17;\n"};
+VERILOG_EXAMPLES["uart_rx"] = {"group": "UART", "v": "// UART receiver: the letter you type appears on the LEDs as its ASCII code.\n// Press Run, open the UART tab, click in it and type. A = 0100_0001.\nmodule top (\n  input  clk,\n  input  rx,\n  output reg [7:0] led\n);\n  localparam BIT = 1000 / 100;        // clocks per bit: 1 kHz clock, 100 baud\n  reg busy = 0;\n  reg [3:0] clocks = 0;               // clocks inside the current bit\n  reg [3:0] bitno  = 0;               // 0 = start bit, 1-8 = data, 9 = stop bit\n  reg [7:0] data   = 0;\n  initial led = 0;\n\n  always @(posedge clk) begin\n    if (!busy) begin\n      clocks <= 0;\n      bitno  <= 0;\n      if (!rx) busy <= 1;             // falling edge: a start bit begins\n    end else begin\n      if (clocks == BIT / 2) begin    // sample in the middle of the bit\n        if (bitno >= 1 && bitno <= 8) data <= {rx, data[7:1]};\n        if (bitno == 9) begin\n          led  <= data;               // stop bit: the letter is complete\n          busy <= 0;\n        end\n      end\n      if (clocks == BIT - 1) begin\n        clocks <= 0;\n        bitno  <= bitno + 1;\n      end else\n        clocks <= clocks + 1;\n    end\n  end\nendmodule", "cst": "IO_LOC \"clk\" 16;\nIO_LOC \"rx\" 18;\nIO_LOC \"led[0]\" 8;\nIO_LOC \"led[1]\" 9;\nIO_LOC \"led[2]\" 10;\nIO_LOC \"led[3]\" 11;\nIO_LOC \"led[4]\" 12;\nIO_LOC \"led[5]\" 13;\nIO_LOC \"led[6]\" 14;\nIO_LOC \"led[7]\" 15;\n"};
+VERILOG_EXAMPLES["uart_echo"] = {"group": "UART", "v": "// UART echo in capitals: every letter you type comes back as a capital letter.\n// Press Run, open the UART tab, click in it and type.\nmodule top (\n  input  clk,\n  input  rx,\n  output tx\n);\n  localparam BIT = 1000 / 100;        // clocks per bit: 1 kHz clock, 100 baud\n\n  // receiver\n  reg rbusy = 0, ready = 0;\n  reg [3:0] rclk = 0, rbit = 0;\n  reg [7:0] rdata = 0;\n  always @(posedge clk) begin\n    ready <= 0;\n    if (!rbusy) begin\n      rclk <= 0;\n      rbit <= 0;\n      if (!rx) rbusy <= 1;\n    end else begin\n      if (rclk == BIT / 2) begin\n        if (rbit >= 1 && rbit <= 8) rdata <= {rx, rdata[7:1]};\n        if (rbit == 9) begin ready <= 1; rbusy <= 0; end\n      end\n      if (rclk == BIT - 1) begin rclk <= 0; rbit <= rbit + 1; end\n      else rclk <= rclk + 1;\n    end\n  end\n\n  // a-z become A-Z, everything else is unchanged\n  wire small = (rdata >= \"a\") && (rdata <= \"z\");\n  wire [7:0] reply = small ? rdata - 8'd32 : rdata;\n\n  // transmitter: a shift register, 0 = start bit, then 8 data bits, then 1 = stop bit\n  reg [9:0] shift = 10'h3FF;\n  reg [3:0] tclk = 0, left = 0;\n  always @(posedge clk) begin\n    if (ready) begin\n      shift <= {1'b1, reply, 1'b0};\n      left  <= 10;\n      tclk  <= 0;\n    end else if (left != 0) begin\n      if (tclk == BIT - 1) begin\n        tclk  <= 0;\n        shift <= {1'b1, shift[9:1]};\n        left  <= left - 1;\n      end else\n        tclk <= tclk + 1;\n    end\n  end\n  assign tx = shift[0];\nendmodule", "cst": "IO_LOC \"clk\" 16;\nIO_LOC \"tx\" 17;\nIO_LOC \"rx\" 18;\n"};
+VERILOG_EXAMPLES["uart_merhaba"] = {"board": "icebreaker", "group": "UART", "v": "// UART transmitter: sends \"Merhaba\" and a new line, then pauses, over and over.\n// Open the UART tab to read it. 100 baud: at the 1 kHz board clock a bit lasts 10 clocks.\nmodule top (\n  input  CLK,\n  output TX\n);\n  localparam CLK_HZ = 1000;\n  localparam BAUD   = 100;\n  localparam BIT    = CLK_HZ / BAUD;\n\n  reg [7:0] letter;                   // the text, one letter per index\n  reg [3:0] index = 0;                // 0-7 = letters, 8-15 = pause\n  always @(*) case (index[2:0])\n    0: letter = \"M\";\n    1: letter = \"e\";\n    2: letter = \"r\";\n    3: letter = \"h\";\n    4: letter = \"a\";\n    5: letter = \"b\";\n    6: letter = \"a\";\n    7: letter = \"\\n\";\n  endcase\n\n  reg [3:0] clocks = 0;               // clocks inside the current bit\n  reg [3:0] bitno  = 0;               // 0 = start bit, 1-8 = data, 9 = stop bit\n  wire [9:0] frame = index[3] ? 10'h3FF : {1'b1, letter, 1'b0};\n  reg out = 1;                        // an idle line is 1\n  always @(posedge CLK) begin\n    out <= frame[bitno];\n    if (clocks == BIT - 1) begin\n      clocks <= 0;\n      if (bitno == 9) begin\n        bitno <= 0;\n        index <= index + 1;           // next letter\n      end else\n        bitno <= bitno + 1;\n    end else\n      clocks <= clocks + 1;\n  end\n  assign TX = out;\nendmodule"};
+VERILOG_EXAMPLES["uart_capitals"] = {"board": "icebreaker", "group": "UART", "v": "// UART echo in capitals: every letter you type comes back as a capital letter.\n// Press Run, open the UART tab, click in it and type.\nmodule top (\n  input  CLK,\n  input  RX,\n  output TX\n);\n  localparam BIT = 1000 / 100;        // clocks per bit: 1 kHz clock, 100 baud\n\n  // receiver\n  reg rbusy = 0, ready = 0;\n  reg [3:0] rclk = 0, rbit = 0;\n  reg [7:0] rdata = 0;\n  always @(posedge CLK) begin\n    ready <= 0;\n    if (!rbusy) begin\n      rclk <= 0;\n      rbit <= 0;\n      if (!RX) rbusy <= 1;\n    end else begin\n      if (rclk == BIT / 2) begin\n        if (rbit >= 1 && rbit <= 8) rdata <= {RX, rdata[7:1]};\n        if (rbit == 9) begin ready <= 1; rbusy <= 0; end\n      end\n      if (rclk == BIT - 1) begin rclk <= 0; rbit <= rbit + 1; end\n      else rclk <= rclk + 1;\n    end\n  end\n\n  // a-z become A-Z, everything else is unchanged\n  wire small = (rdata >= \"a\") && (rdata <= \"z\");\n  wire [7:0] reply = small ? rdata - 8'd32 : rdata;\n\n  // transmitter: a shift register, 0 = start bit, then 8 data bits, then 1 = stop bit\n  reg [9:0] shift = 10'h3FF;\n  reg [3:0] tclk = 0, left = 0;\n  always @(posedge CLK) begin\n    if (ready) begin\n      shift <= {1'b1, reply, 1'b0};\n      left  <= 10;\n      tclk  <= 0;\n    end else if (left != 0) begin\n      if (tclk == BIT - 1) begin\n        tclk  <= 0;\n        shift <= {1'b1, shift[9:1]};\n        left  <= left - 1;\n      end else\n        tclk <= tclk + 1;\n    end\n  end\n  assign TX = shift[0];\nendmodule"};
+
+// Examples for the 1 MHz clock
+VERILOG_EXAMPLES["blink_1mhz"] = {"group": "1 MHz clock", "clock": 1000000, "v": "// The LED is on for half a second and off for half a second, from a 1 MHz clock.\n// Compare with \"blink\": the only change is CLK_HZ. The counter now needs 19 bits.\nmodule top (\n  input  clk,\n  output reg led\n);\n  localparam CLK_HZ = 1_000_000;\n  localparam HALF   = CLK_HZ / 2;               // clocks in half a second\n\n  reg [$clog2(HALF)-1:0] count = 0;\n  initial led = 0;\n\n  always @(posedge clk)\n    if (count == HALF - 1) begin\n      count <= 0;\n      led   <= ~led;\n    end else\n      count <= count + 1;\nendmodule", "cst": "IO_LOC \"clk\" 16;\nIO_LOC \"led\" 8;\n"};
+VERILOG_EXAMPLES["echo_9600"] = {"group": "1 MHz clock", "clock": 1000000, "v": "// UART echo in capitals at 9600 baud, from a 1 MHz clock.\n// Press Run, open the UART tab, click in it and type.\nmodule top (\n  input  clk,\n  input  rx,\n  output tx\n);\n  localparam BIT = 1_000_000 / 9600;  // clocks per bit: 1 MHz clock, 9600 baud = 104\n\n  // receiver\n  reg rbusy = 0, ready = 0;\n  reg [6:0] rclk = 0;\n  reg [3:0] rbit = 0;\n  reg [7:0] rdata = 0;\n  always @(posedge clk) begin\n    ready <= 0;\n    if (!rbusy) begin\n      rclk <= 0;\n      rbit <= 0;\n      if (!rx) rbusy <= 1;\n    end else begin\n      if (rclk == BIT / 2) begin\n        if (rbit >= 1 && rbit <= 8) rdata <= {rx, rdata[7:1]};\n        if (rbit == 9) begin ready <= 1; rbusy <= 0; end\n      end\n      if (rclk == BIT - 1) begin rclk <= 0; rbit <= rbit + 1; end\n      else rclk <= rclk + 1;\n    end\n  end\n\n  // a-z become A-Z, everything else is unchanged\n  wire small = (rdata >= \"a\") && (rdata <= \"z\");\n  wire [7:0] reply = small ? rdata - 8'd32 : rdata;\n\n  // transmitter: a shift register, 0 = start bit, then 8 data bits, then 1 = stop bit\n  reg [9:0] shift = 10'h3FF;\n  reg [6:0] tclk = 0;\n  reg [3:0] left = 0;\n  always @(posedge clk) begin\n    if (ready) begin\n      shift <= {1'b1, reply, 1'b0};\n      left  <= 10;\n      tclk  <= 0;\n    end else if (left != 0) begin\n      if (tclk == BIT - 1) begin\n        tclk  <= 0;\n        shift <= {1'b1, shift[9:1]};\n        left  <= left - 1;\n      end else\n        tclk <= tclk + 1;\n    end\n  end\n  assign tx = shift[0];\nendmodule", "cst": "IO_LOC \"clk\" 16;\nIO_LOC \"tx\" 17;\nIO_LOC \"rx\" 18;\n"};
+
+// VGA examples
+VERILOG_EXAMPLES["vga_bars"] = {"group": "VGA 160x120, 1 MHz", "clock": 1000000, "v": "// Color bars on the VGA monitor. Press Run and open the VGA tab.\n// 160 x 120 pixels, one pixel per clock: 200 x 125 clocks per frame, 40 frames/s at 1 MHz.\nmodule top (\n  input  clk,\n  output hsync, vsync,\n  output [1:0] r, g, b         // two bits per color: 0 = dark, 3 = bright\n);\n  wire [7:0] x;\n  wire [6:0] y;\n  wire visible;\n  vga_sync sync (.clk(clk), .x(x), .y(y), .hsync(hsync), .vsync(vsync), .visible(visible));\n\n  // eight bars, 16 pixels wide each, and a gray scale below\n  wire [2:0] bar   = x[6:4];\n  wire [1:0] gray  = x[6:5];\n  wire       lower = (y >= 90);\n  wire       inside = visible && (x < 128);\n\n  // the colors must be 0 outside the picture\n  assign r = !inside ? 0 : lower ? gray : {2{bar[2]}};\n  assign g = !inside ? 0 : lower ? gray : {2{bar[1]}};\n  assign b = !inside ? 0 : lower ? gray : {2{bar[0]}};\nendmodule\n\n// Counts through the picture, pixel by pixel and line by line.\n// Visible: x 0-159, y 0-119. The rest of the line and of the frame is the pause in\n// which hsync and vsync tell the monitor to start a new line and a new frame.\nmodule vga_sync (\n  input  clk,\n  output reg [7:0] x,          // 0-199\n  output reg [6:0] y,          // 0-124\n  output hsync, vsync, visible\n);\n  initial begin x = 0; y = 0; end\n  always @(posedge clk)\n    if (x == 199) begin\n      x <= 0;\n      y <= (y == 124) ? 0 : y + 1;\n    end else\n      x <= x + 1;\n\n  assign visible = (x < 160) && (y < 120);\n  assign hsync = ~(x >= 168 && x < 184);\n  assign vsync = ~(y >= 121 && y < 123);\nendmodule", "cst": "IO_LOC \"clk\" 16;\n\n// VGA connector\nIO_LOC \"hsync\" 19;\nIO_LOC \"vsync\" 20;\nIO_LOC \"r[0]\" 21;\nIO_LOC \"r[1]\" 22;\nIO_LOC \"g[0]\" 23;\nIO_LOC \"g[1]\" 24;\nIO_LOC \"b[0]\" 25;\nIO_LOC \"b[1]\" 26;\n"};
+VERILOG_EXAMPLES["vga_ball"] = {"group": "VGA 160x120, 1 MHz", "clock": 1000000, "v": "// A bouncing ball. Press Run and open the VGA tab.\n// sw[1:0] = background color, sw[2] = stop the ball.\nmodule top (\n  input  clk,\n  input  [2:0] sw,\n  output hsync, vsync,\n  output [1:0] r, g, b\n);\n  wire [7:0] x;\n  wire [6:0] y;\n  wire visible;\n  vga_sync sync (.clk(clk), .x(x), .y(y), .hsync(hsync), .vsync(vsync), .visible(visible));\n\n  // the ball moves one pixel per frame, after the picture has been drawn\n  localparam SIZE = 12;\n  reg [7:0] bx = 40;\n  reg [6:0] by = 20;\n  reg right = 1, down = 1;\n  wire frame_end = (x == 0) && (y == 120);\n  always @(posedge clk)\n    if (frame_end && !sw[2]) begin\n      bx <= right ? bx + 1 : bx - 1;\n      by <= down  ? by + 1 : by - 1;\n      if (bx == 160 - SIZE - 1) right <= 0;\n      if (bx == 1)              right <= 1;\n      if (by == 120 - SIZE - 1) down  <= 0;\n      if (by == 1)              down  <= 1;\n    end\n\n  // a square without its corners looks round at this size\n  wire [7:0] dx = x - bx;\n  wire [6:0] dy = y - by;\n  wire edge_x = (dx < 2) || (dx >= SIZE - 2);\n  wire edge_y = (dy < 2) || (dy >= SIZE - 2);\n  wire ball = (dx < SIZE) && (dy < SIZE) && !(edge_x && edge_y);\n\n  wire [5:0] color = ball ? 6'b11_11_00 : {2'b00, sw[1:0], 2'b01};\n  assign {r, g, b} = visible ? color : 6'b0;\nendmodule\n\n// Counts through the picture, pixel by pixel and line by line.\n// Visible: x 0-159, y 0-119. The rest of the line and of the frame is the pause in\n// which hsync and vsync tell the monitor to start a new line and a new frame.\nmodule vga_sync (\n  input  clk,\n  output reg [7:0] x,          // 0-199\n  output reg [6:0] y,          // 0-124\n  output hsync, vsync, visible\n);\n  initial begin x = 0; y = 0; end\n  always @(posedge clk)\n    if (x == 199) begin\n      x <= 0;\n      y <= (y == 124) ? 0 : y + 1;\n    end else\n      x <= x + 1;\n\n  assign visible = (x < 160) && (y < 120);\n  assign hsync = ~(x >= 168 && x < 184);\n  assign vsync = ~(y >= 121 && y < 123);\nendmodule", "cst": "IO_LOC \"clk\" 16;\nIO_LOC \"sw[0]\" 0;\nIO_LOC \"sw[1]\" 1;\nIO_LOC \"sw[2]\" 2;\n\n// VGA connector\nIO_LOC \"hsync\" 19;\nIO_LOC \"vsync\" 20;\nIO_LOC \"r[0]\" 21;\nIO_LOC \"r[1]\" 22;\nIO_LOC \"g[0]\" 23;\nIO_LOC \"g[1]\" 24;\nIO_LOC \"b[0]\" 25;\nIO_LOC \"b[1]\" 26;\n"};
+VERILOG_EXAMPLES["vga_pong"] = {"group": "VGA 160x120, 1 MHz", "clock": 1000000, "v": "// Pong for one player. Press Run and open the VGA tab.\n// Keys: a or arrow up = up, z or arrow down = down. The keyboard is connected to rx\n// (9600 baud), like a serial terminal. The LEDs count the missed balls.\nmodule top (\n  input  clk,\n  input  rx,\n  output hsync, vsync,\n  output [1:0] r, g, b,\n  output reg [7:0] led\n);\n  wire [7:0] x;\n  wire [6:0] y;\n  wire visible;\n  vga_sync sync (.clk(clk), .x(x), .y(y), .hsync(hsync), .vsync(vsync), .visible(visible));\n  wire frame_end = (x == 0) && (y == 120);\n\n  // keyboard: an arrow key sends three bytes, ESC [ A (up) or ESC [ B (down)\n  wire [7:0] key;\n  wire key_ready;                             // 1 for one clock when a byte has arrived\n  uart_rx keyboard (.clk(clk), .rx(rx), .data(key), .ready(key_ready));\n  wire up_key   = key_ready && (key == \"a\" || key == \"A\");\n  wire down_key = key_ready && (key == \"z\" || key == \"Z\" || key == \"B\");\n\n  // paddle: 3 x 24 pixels at x = 6, 6 pixels per key press\n  reg [6:0] py = 48;\n  always @(posedge clk)\n    if (up_key)        py <= (py > 8)  ? py - 6 : 2;\n    else if (down_key) py <= (py < 88) ? py + 6 : 94;\n\n  // ball: 4 x 4 pixels\n  reg [7:0] bx = 80;\n  reg [6:0] by = 60;\n  reg right = 1, down = 1;\n  wire hit = (by + 4 > py) && (by < py + 24);\n  initial led = 0;\n  always @(posedge clk)\n    if (frame_end) begin\n      by <= down ? by + 1 : by - 1;\n      if (by == 114) down <= 0;\n      if (by == 2)   down <= 1;\n      if (right) begin\n        bx <= bx + 1;\n        if (bx == 153) right <= 0;\n      end else if (bx == 9 && hit)\n        right <= 1;                           // the paddle returns the ball\n      else if (bx == 0) begin\n        led <= led + 1;                       // missed: a new ball from the middle\n        bx  <= 80;\n        right <= 1;\n      end else\n        bx <= bx - 1;\n    end\n\n  wire ball   = (x >= bx) && (x < bx + 4) && (y >= by) && (y < by + 4);\n  wire paddle = (x >= 6)  && (x < 9)      && (y >= py) && (y < py + 24);\n  wire wall   = (y < 2) || (y >= 118) || (x >= 158);\n  wire [5:0] color = ball ? 6'b11_11_11 : paddle ? 6'b00_11_00 : wall ? 6'b01_01_11 : 6'b0;\n  assign {r, g, b} = visible ? color : 6'b0;\nendmodule\n\n// UART receiver, 9600 baud from a 1 MHz clock\nmodule uart_rx (\n  input  clk, rx,\n  output reg [7:0] data,\n  output reg ready\n);\n  localparam BIT = 1_000_000 / 9600;          // 104 clocks per bit\n  reg busy = 0;\n  reg [6:0] clocks = 0;\n  reg [3:0] bitno = 0;                        // 0 = start bit, 1-8 = data, 9 = stop bit\n  initial begin data = 0; ready = 0; end\n  always @(posedge clk) begin\n    ready <= 0;\n    if (!busy) begin\n      clocks <= 0;\n      bitno  <= 0;\n      if (!rx) busy <= 1;\n    end else begin\n      if (clocks == BIT / 2) begin            // the middle of the bit\n        if (bitno >= 1 && bitno <= 8) data <= {rx, data[7:1]};\n        if (bitno == 9) begin ready <= 1; busy <= 0; end\n      end\n      if (clocks == BIT - 1) begin clocks <= 0; bitno <= bitno + 1; end\n      else clocks <= clocks + 1;\n    end\n  end\nendmodule\n\n// Counts through the picture, pixel by pixel and line by line.\n// Visible: x 0-159, y 0-119. The rest of the line and of the frame is the pause in\n// which hsync and vsync tell the monitor to start a new line and a new frame.\nmodule vga_sync (\n  input  clk,\n  output reg [7:0] x,          // 0-199\n  output reg [6:0] y,          // 0-124\n  output hsync, vsync, visible\n);\n  initial begin x = 0; y = 0; end\n  always @(posedge clk)\n    if (x == 199) begin\n      x <= 0;\n      y <= (y == 124) ? 0 : y + 1;\n    end else\n      x <= x + 1;\n\n  assign visible = (x < 160) && (y < 120);\n  assign hsync = ~(x >= 168 && x < 184);\n  assign vsync = ~(y >= 121 && y < 123);\nendmodule", "cst": "IO_LOC \"clk\" 16;\nIO_LOC \"rx\" 18;\nIO_LOC \"led[0]\" 8;\nIO_LOC \"led[1]\" 9;\nIO_LOC \"led[2]\" 10;\nIO_LOC \"led[3]\" 11;\nIO_LOC \"led[4]\" 12;\nIO_LOC \"led[5]\" 13;\nIO_LOC \"led[6]\" 14;\nIO_LOC \"led[7]\" 15;\n\n// VGA connector\nIO_LOC \"hsync\" 19;\nIO_LOC \"vsync\" 20;\nIO_LOC \"r[0]\" 21;\nIO_LOC \"r[1]\" 22;\nIO_LOC \"g[0]\" 23;\nIO_LOC \"g[1]\" 24;\nIO_LOC \"b[0]\" 25;\nIO_LOC \"b[1]\" 26;\n"};
+
+// Standard VGA timing, 25 MHz clock
+VERILOG_EXAMPLES["vga640_bars"] = {"group": "VGA 640x480, 25 MHz", "clock": 25000000, "v": "// Color bars on the VGA monitor. Press Run and open the VGA tab.\n// Standard 640 x 480 timing: 800 x 525 clocks per frame, 59.5 frames/s at 25 MHz.\n// The same timing works on a real board with a VGA connector and a real monitor.\nmodule top (\n  input  clk,\n  output hsync, vsync,\n  output [1:0] r, g, b         // two bits per color: 0 = dark, 3 = bright\n);\n  wire [9:0] x;\n  wire [9:0] y;\n  wire visible;\n  vga_sync sync (.clk(clk), .x(x), .y(y), .hsync(hsync), .vsync(vsync), .visible(visible));\n\n  // eight bars, 64 pixels wide each, and a gray scale below\n  wire [2:0] bar   = x[8:6];\n  wire [1:0] gray  = x[8:7];\n  wire       lower = (y >= 360);\n  wire       inside = visible && (x < 512);\n\n  // the colors must be 0 outside the picture\n  assign r = !inside ? 0 : lower ? gray : {2{bar[2]}};\n  assign g = !inside ? 0 : lower ? gray : {2{bar[1]}};\n  assign b = !inside ? 0 : lower ? gray : {2{bar[0]}};\nendmodule\n\n// Counts through the picture, pixel by pixel and line by line.\n// Visible: x 0-639, y 0-479. The rest of the line and of the frame is the pause in\n// which hsync and vsync tell the monitor to start a new line and a new frame.\nmodule vga_sync (\n  input  clk,\n  output reg [9:0] x,          // 0-799\n  output reg [9:0] y,          // 0-524\n  output hsync, vsync, visible\n);\n  initial begin x = 0; y = 0; end\n  always @(posedge clk)\n    if (x == 799) begin\n      x <= 0;\n      y <= (y == 524) ? 0 : y + 1;\n    end else\n      x <= x + 1;\n\n  assign visible = (x < 640) && (y < 480);\n  assign hsync = ~(x >= 656 && x < 752);\n  assign vsync = ~(y >= 490 && y < 492);\nendmodule", "cst": "IO_LOC \"clk\" 16;\n\n// VGA connector\nIO_LOC \"hsync\" 19;\nIO_LOC \"vsync\" 20;\nIO_LOC \"r[0]\" 21;\nIO_LOC \"r[1]\" 22;\nIO_LOC \"g[0]\" 23;\nIO_LOC \"g[1]\" 24;\nIO_LOC \"b[0]\" 25;\nIO_LOC \"b[1]\" 26;\n"};
+VERILOG_EXAMPLES["vga640_ball"] = {"group": "VGA 640x480, 25 MHz", "clock": 25000000, "v": "// A bouncing ball, 640 x 480 at 25 MHz. Press Run and open the VGA tab.\n// sw[1:0] = background color, sw[2] = stop the ball.\nmodule top (\n  input  clk,\n  input  [2:0] sw,\n  output hsync, vsync,\n  output [1:0] r, g, b\n);\n  wire [9:0] x;\n  wire [9:0] y;\n  wire visible;\n  vga_sync sync (.clk(clk), .x(x), .y(y), .hsync(hsync), .vsync(vsync), .visible(visible));\n\n  // the ball moves three pixels per frame, after the picture has been drawn\n  localparam SIZE = 40;\n  reg [9:0] bx = 40;\n  reg [9:0] by = 20;\n  reg right = 1, down = 1;\n  wire frame_end = (x == 0) && (y == 480);\n  always @(posedge clk)\n    if (frame_end && !sw[2]) begin\n      bx <= right ? bx + 3 : bx - 3;\n      by <= down  ? by + 3 : by - 3;\n      if (bx >= 640 - SIZE - 6) right <= 0;\n      if (bx < 6)               right <= 1;\n      if (by >= 480 - SIZE - 6) down  <= 0;\n      if (by < 6)               down  <= 1;\n    end\n\n  // a circle needs multipliers; a square without its corners is enough here\n  wire [9:0] dx = x - bx;\n  wire [9:0] dy = y - by;\n  wire edge_x = (dx < 8) || (dx >= SIZE - 8);\n  wire edge_y = (dy < 8) || (dy >= SIZE - 8);\n  wire ball = (dx < SIZE) && (dy < SIZE) && !(edge_x && edge_y);\n\n  wire [5:0] color = ball ? 6'b11_11_00 : {2'b00, sw[1:0], 2'b01};\n  assign {r, g, b} = visible ? color : 6'b0;\nendmodule\n\n// Counts through the picture, pixel by pixel and line by line.\n// Visible: x 0-639, y 0-479. The rest of the line and of the frame is the pause in\n// which hsync and vsync tell the monitor to start a new line and a new frame.\nmodule vga_sync (\n  input  clk,\n  output reg [9:0] x,          // 0-799\n  output reg [9:0] y,          // 0-524\n  output hsync, vsync, visible\n);\n  initial begin x = 0; y = 0; end\n  always @(posedge clk)\n    if (x == 799) begin\n      x <= 0;\n      y <= (y == 524) ? 0 : y + 1;\n    end else\n      x <= x + 1;\n\n  assign visible = (x < 640) && (y < 480);\n  assign hsync = ~(x >= 656 && x < 752);\n  assign vsync = ~(y >= 490 && y < 492);\nendmodule", "cst": "IO_LOC \"clk\" 16;\nIO_LOC \"sw[0]\" 0;\nIO_LOC \"sw[1]\" 1;\nIO_LOC \"sw[2]\" 2;\n\n// VGA connector\nIO_LOC \"hsync\" 19;\nIO_LOC \"vsync\" 20;\nIO_LOC \"r[0]\" 21;\nIO_LOC \"r[1]\" 22;\nIO_LOC \"g[0]\" 23;\nIO_LOC \"g[1]\" 24;\nIO_LOC \"b[0]\" 25;\nIO_LOC \"b[1]\" 26;\n"};
+VERILOG_EXAMPLES["vga640_pong"] = {"group": "VGA 640x480, 25 MHz", "clock": 25000000, "v": "// Pong for one player, 640 x 480 at 25 MHz. Press Run and open the VGA tab.\n// Keys: a or arrow up = up, z or arrow down = down. The keyboard is connected to rx\n// (115200 baud), like a serial terminal. The LEDs count the missed balls.\nmodule top (\n  input  clk,\n  input  rx,\n  output hsync, vsync,\n  output [1:0] r, g, b,\n  output reg [7:0] led\n);\n  wire [9:0] x;\n  wire [9:0] y;\n  wire visible;\n  vga_sync sync (.clk(clk), .x(x), .y(y), .hsync(hsync), .vsync(vsync), .visible(visible));\n  wire frame_end = (x == 0) && (y == 480);\n\n  // keyboard: an arrow key sends three bytes, ESC [ A (up) or ESC [ B (down)\n  wire [7:0] key;\n  wire key_ready;                             // 1 for one clock when a byte has arrived\n  uart_rx keyboard (.clk(clk), .rx(rx), .data(key), .ready(key_ready));\n  wire up_key   = key_ready && (key == \"a\" || key == \"A\");\n  wire down_key = key_ready && (key == \"z\" || key == \"Z\" || key == \"B\");\n\n  // paddle: 12 x 96 pixels at x = 24, 24 pixels per key press\n  reg [9:0] py = 192;\n  always @(posedge clk)\n    if (up_key)        py <= (py > 32)  ? py - 24 : 8;\n    else if (down_key) py <= (py < 352) ? py + 24 : 376;\n\n  // ball: 16 x 16 pixels, 3 pixels per frame\n  reg [9:0] bx = 320;\n  reg [9:0] by = 240;\n  reg right = 1, down = 1;\n  wire hit = (by + 16 > py) && (by < py + 96);\n  initial led = 0;\n  always @(posedge clk)\n    if (frame_end) begin\n      by <= down ? by + 3 : by - 3;\n      if (by >= 452) down <= 0;\n      if (by < 12)    down <= 1;\n      if (right) begin\n        bx <= bx + 3;\n        if (bx >= 610) right <= 0;\n      end else if (bx >= 30 && bx < 36 && hit)\n        right <= 1;                           // the paddle returns the ball\n      else if (bx < 3) begin\n        led <= led + 1;                       // missed: a new ball from the middle\n        bx  <= 320;\n        right <= 1;\n      end else\n        bx <= bx - 3;\n    end\n\n  wire ball   = (x >= bx) && (x < bx + 16) && (y >= by) && (y < by + 16);\n  wire paddle = (x >= 24) && (x < 36) && (y >= py) && (y < py + 96);\n  wire wall   = (y < 8) || (y >= 472) || (x >= 632);\n  wire [5:0] color = ball ? 6'b11_11_11 : paddle ? 6'b00_11_00 : wall ? 6'b01_01_11 : 6'b0;\n  assign {r, g, b} = visible ? color : 6'b0;\nendmodule\n\n// UART receiver, 115200 baud from a 25 MHz clock\nmodule uart_rx (\n  input  clk, rx,\n  output reg [7:0] data,\n  output reg ready\n);\n  localparam BIT = 25_000_000 / 115200;         // 217 clocks per bit\n  reg busy = 0;\n  reg [7:0] clocks = 0;\n  reg [3:0] bitno = 0;                        // 0 = start bit, 1-8 = data, 9 = stop bit\n  initial begin data = 0; ready = 0; end\n  always @(posedge clk) begin\n    ready <= 0;\n    if (!busy) begin\n      clocks <= 0;\n      bitno  <= 0;\n      if (!rx) busy <= 1;\n    end else begin\n      if (clocks == BIT / 2) begin            // the middle of the bit\n        if (bitno >= 1 && bitno <= 8) data <= {rx, data[7:1]};\n        if (bitno == 9) begin ready <= 1; busy <= 0; end\n      end\n      if (clocks == BIT - 1) begin clocks <= 0; bitno <= bitno + 1; end\n      else clocks <= clocks + 1;\n    end\n  end\nendmodule\n\n// Counts through the picture, pixel by pixel and line by line.\n// Visible: x 0-639, y 0-479. The rest of the line and of the frame is the pause in\n// which hsync and vsync tell the monitor to start a new line and a new frame.\nmodule vga_sync (\n  input  clk,\n  output reg [9:0] x,          // 0-799\n  output reg [9:0] y,          // 0-524\n  output hsync, vsync, visible\n);\n  initial begin x = 0; y = 0; end\n  always @(posedge clk)\n    if (x == 799) begin\n      x <= 0;\n      y <= (y == 524) ? 0 : y + 1;\n    end else\n      x <= x + 1;\n\n  assign visible = (x < 640) && (y < 480);\n  assign hsync = ~(x >= 656 && x < 752);\n  assign vsync = ~(y >= 490 && y < 492);\nendmodule", "cst": "IO_LOC \"clk\" 16;\nIO_LOC \"rx\" 18;\nIO_LOC \"led[0]\" 8;\nIO_LOC \"led[1]\" 9;\nIO_LOC \"led[2]\" 10;\nIO_LOC \"led[3]\" 11;\nIO_LOC \"led[4]\" 12;\nIO_LOC \"led[5]\" 13;\nIO_LOC \"led[6]\" 14;\nIO_LOC \"led[7]\" 15;\n\n// VGA connector\nIO_LOC \"hsync\" 19;\nIO_LOC \"vsync\" 20;\nIO_LOC \"r[0]\" 21;\nIO_LOC \"r[1]\" 22;\nIO_LOC \"g[0]\" 23;\nIO_LOC \"g[1]\" 24;\nIO_LOC \"b[0]\" 25;\nIO_LOC \"b[1]\" 26;\n"};
+
 // iCEBreaker examples: they use the board's pin file (icebreaker.pcf), so they have no cst of their own.
 VERILOG_EXAMPLES["buttons"] = { board: 'icebreaker', group: "Buttons and LEDs", v: "// Buttons to LEDs, straight wires.\n// The three buttons of the snap-off section read 1 while pressed; its LEDs light at 1.\n// On the main board everything is active low: BTN_N reads 0 while pressed, and the\n// red and green LEDs light when their pin is 0.\n// Click a button to hold it down, click again to release it.\nmodule top (\n  input  BTN_N, BTN1, BTN2, BTN3,\n  output LED1, LED2, LED3,\n  output LEDR_N, LEDG_N\n);\n  assign LED2 = BTN1;\n  assign LED1 = BTN2;\n  assign LED3 = BTN3;\n  assign LEDR_N = BTN_N;     // pressed: BTN_N = 0, so the red LED lights\n  assign LEDG_N = ~BTN_N;    // released: the green LED lights\nendmodule" };
 VERILOG_EXAMPLES["full_adder_1bit"] = { board: 'icebreaker', group: "Buttons and LEDs", v: "// From icebreaker-verilog-examples (https://codeberg.org/icebreaker-fpga/icebreaker-verilog-examples), unchanged.\n/*\n *  icebreaker examples - 1-bit full adder\n *\n *  Copyright (C) 2019 Albin Söderqvist <albin@fripost.org>\n *\n *  Permission to use, copy, modify, and/or distribute this software for any\n *  purpose with or without fee is hereby granted, provided that the above\n *  copyright notice and this permission notice appear in all copies.\n *\n *  THE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES\n *  WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF\n *  MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR\n *  ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES\n *  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN\n *  ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF\n *  OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.\n *\n */\n\n// Pressing the buttons 1-3 (or not) in various combinations\n// will represent the two-bit binary numbers 00, 01, 10 and 11\n// by enabling some of the built-in LEDs.\n\nmodule top(BTN1, BTN2, BTN3, LED1, LED2);\n   input BTN1, BTN2, BTN3;\n   output LED1, LED2;\n   wire [1:0] Sum;\n   wire   A, B, Cin;\n   assign   BTN1 = A, BTN2 = B, BTN3 = Cin;\n   assign {LED1, LED2} = Sum;\n   assign Sum = A + B + Cin;\nendmodule" };
@@ -1769,145 +1654,20 @@ VERILOG_EXAMPLES["two_digits"] = { board: 'icebreaker', group: "7-segment and DI
 VERILOG_EXAMPLES["dip_hex"] = { board: 'icebreaker', group: "7-segment and DIP switch", v: "// The DIP switch (PMOD 1B) as a two-digit hex number on the 7-segment Pmod (PMOD 1A).\n// Switches 8-5 are the left digit, switches 4-1 the right digit. LED1-LED5 repeat\n// the lowest five switches.\nmodule top (\n  input  CLK,\n  input  [7:0] sw,\n  output [6:0] seg,                    // segments a..g, lit at 0\n  output ca,                           // digit select: 1 = right digit\n  output LED1, LED2, LED3, LED4, LED5\n);\n  assign {LED5, LED4, LED3, LED2, LED1} = sw[4:0];\n\n  reg [2:0] phase = 0;                 // show the digits in turn: 4 clocks each\n  always @(posedge CLK) phase <= phase + 1;\n  wire right = phase[2];\n  wire [3:0] digit = right ? sw[3:0] : sw[7:4];\n\n  reg [6:0] s;                         // segments g f e d c b a, 1 = lit\n  always @(*) begin\n    case (digit)\n      4'h0: s = 7'b0111111;   4'h1: s = 7'b0000110;   4'h2: s = 7'b1011011;   4'h3: s = 7'b1001111;\n      4'h4: s = 7'b1100110;   4'h5: s = 7'b1101101;   4'h6: s = 7'b1111101;   4'h7: s = 7'b0000111;\n      4'h8: s = 7'b1111111;   4'h9: s = 7'b1101111;   4'hA: s = 7'b1110111;   4'hB: s = 7'b1111100;\n      4'hC: s = 7'b0111001;   4'hD: s = 7'b1011110;   4'hE: s = 7'b1111001;   4'hF: s = 7'b1110001;\n    endcase\n  end\n  assign seg = ~s;\n  assign ca  = right;\nendmodule" };
 
 
-// Tang Nano 9K examples. Each brings its own .cst, written as in Gowin IDE.
-// LEDs light at 0 and buttons read 0 while pressed (active low), as on the real board.
-// CLK_HZ is the only number that changes on the real board: 1000 here, 27_000_000 there.
-VERILOG_EXAMPLES["two_buttons"] = { board: 'tangnano9k', group: 'Buttons and LEDs', v: `// The buttons S1 and S2 on the LEDs, straight wires and a few gates.
-// Both are active low on the Tang Nano 9K: a button reads 0 while pressed,
-// and an LED lights at 0. So a plain wire lights an LED while its button is down.
-module top (
-  input        btn1,    // S1, pin 4
-  input        btn2,    // S2, pin 3
-  output [5:0] led      // LED0-LED5, lit at 0
-);
-  wire s1 = ~btn1;      // 1 while S1 is pressed
-  wire s2 = ~btn2;      // 1 while S2 is pressed
-
-  assign led[0] = ~s1;          // S1
-  assign led[1] = ~s2;          // S2
-  assign led[2] = ~(s1 & s2);   // both pressed
-  assign led[3] = ~(s1 | s2);   // either pressed
-  assign led[4] = ~(s1 ^ s2);   // exactly one pressed
-  assign led[5] = 1'b1;         // off
-endmodule
-`, cst: `// Tang Nano 9K pins
-IO_LOC "btn1" 4;
-IO_LOC "btn2" 3;
-IO_LOC "led[0]" 10;
-IO_LOC "led[1]" 11;
-IO_LOC "led[2]" 13;
-IO_LOC "led[3]" 14;
-IO_LOC "led[4]" 15;
-IO_LOC "led[5]" 16;
-` };
-VERILOG_EXAMPLES["blink_1s"] = { board: 'tangnano9k', group: 'Clock and counters', v: `// LED0 blinks: half a second on, half a second off.
-// CLK_HZ is the clock frequency: 1000 in softfpga, 27_000_000 on the real board.
-module top (
-  input  clk,           // pin 52
-  output led            // LED0, pin 10, lit at 0
-);
-  parameter CLK_HZ = 1000;           // 27_000_000 on the Tang Nano 9K
-
-  reg [24:0] count = 0;
-  reg        on    = 0;
-
-  always @(posedge clk) begin
-    if (count == CLK_HZ / 2 - 1) begin
-      count <= 0;
-      on    <= ~on;
-    end else
-      count <= count + 1;
-  end
-
-  assign led = ~on;                  // lit at 0
-endmodule
-`, cst: `// Tang Nano 9K pins
-IO_LOC "clk" 52;
-IO_LOC "led" 10;
-` };
-VERILOG_EXAMPLES["running_led"] = { board: 'tangnano9k', group: 'Clock and counters', v: `// One lit LED runs along the six LEDs, a step every half second.
-// Hold S2 to start again from LED0 (an asynchronous reset, 0 while pressed).
-module top (
-  input            clk,      // pin 52
-  input            rst_n,    // S2, pin 3
-  output reg [5:0] led       // lit at 0
-);
-  parameter CLK_HZ = 1000;           // 27_000_000 on the Tang Nano 9K
-
-  reg [24:0] count;
-
-  always @(posedge clk or negedge rst_n) begin
-    if (!rst_n) begin
-      count <= 0;
-      led   <= 6'b111110;            // LED0 lit
-    end else if (count == CLK_HZ / 2 - 1) begin
-      count <= 0;
-      led   <= {led[4:0], led[5]};   // rotate left
-    end else
-      count <= count + 1;
-  end
-endmodule
-`, cst: `// Tang Nano 9K pins
-IO_LOC "clk" 52;
-IO_LOC "rst_n" 3;
-IO_LOC "led[0]" 10;
-IO_LOC "led[1]" 11;
-IO_LOC "led[2]" 13;
-IO_LOC "led[3]" 14;
-IO_LOC "led[4]" 15;
-IO_LOC "led[5]" 16;
-` };
-VERILOG_EXAMPLES["binary_count"] = { board: 'tangnano9k', group: 'Clock and counters', v: `// A 6-bit binary counter on the LEDs, four steps a second.
-// Hold S1 to stop it; S2 sets it back to zero.
-module top (
-  input        clk,     // pin 52
-  input        btn1,    // S1, pin 4: 0 while pressed
-  input        btn2,    // S2, pin 3: 0 while pressed
-  output [5:0] led      // lit at 0
-);
-  parameter CLK_HZ = 1000;           // 27_000_000 on the Tang Nano 9K
-
-  reg [24:0] tick = 0;
-  reg [5:0]  n    = 0;
-
-  always @(posedge clk) begin
-    if (!btn2) begin
-      tick <= 0;
-      n    <= 0;
-    end else if (tick == CLK_HZ / 4 - 1) begin
-      tick <= 0;
-      if (btn1) n <= n + 1;          // counts while S1 is not pressed
-    end else
-      tick <= tick + 1;
-  end
-
-  assign led = ~n;                   // a 1 bit lights its LED
-endmodule
-`, cst: `// Tang Nano 9K pins
-IO_LOC "clk" 52;
-IO_LOC "btn1" 4;
-IO_LOC "btn2" 3;
-IO_LOC "led[0]" 10;
-IO_LOC "led[1]" 11;
-IO_LOC "led[2]" 13;
-IO_LOC "led[3]" 14;
-IO_LOC "led[4]" 15;
-IO_LOC "led[5]" 16;
-` };
-
 
 // ══════════════════════════════════════════════════════════════
 //  STATE
 // ══════════════════════════════════════════════════════════════
 // The board clock on pin 16. Fixed, like the oscillator soldered on a real board.
-const CLOCK_HZ = 1000;
+let CLOCK_HZ = 1000;                        // the oscillator on the board: 1 kHz, 1 MHz or 25 MHz (setClock)
 let emu = null, running = false, timer = null;
 let swState = {}, inspLUT = 0;
 // A design is two files, shown as tabs above the editor:
 //   verilog → <name>.v    the design
 //   cst     → <name>.cst  the constraints (which port goes to which board pin)
 let mode = 'verilog';                      // the tab that is open in the editor
-const CST_HINT = `// Board pins:  0-7 switches,  8-15 LEDs + 7-segment (a b c d e f g dp),  16 clock (1 kHz)
+const CST_HINT = `// Board pins:  0-7 switches,  8-15 LEDs + 7-segment (a b c d e f g dp),  16 clock,  17 UART TX,  18 UART RX
+//              19 hsync,  20 vsync,  21-22 red,  23-24 green,  25-26 blue
 // One line per port bit:  IO_LOC "port" pin;
 `;
 BOARD.cstDefault = CST_HINT; BOARD.cstName = 'untitled.cst';
@@ -1918,9 +1678,9 @@ let board = BOARD;
 const btnDown = [0, 0, 0, 0];
 // What an input pin reads, from the state of the board.
 function inputValue(inp) {
+  if (inp.kind === 'rx')  return 1;                                                  // an idle serial line is 1
   if (inp.kind === 'sw')  return swPos[inp.bit] ? 1 : 0;
   if (inp.kind === 'btn') return (btnDown[inp.bit] ? 1 : 0) ^ (inp.low ? 1 : 0);     // BTN_N reads 0 when pressed
-  if (inp.kind === 'pin') return board.pullUp ? 1 : 0;      // a pin nothing drives: its pull-up, if the board has one
   return 0;
 }
 let buf   = { verilog: '', cst: CST_HINT };
@@ -1940,23 +1700,8 @@ function setNext(step) {
 }
 // Save what is in the editor into the buffer of the open tab.
 function syncBuf() {
-  const ed = document.getElementById('editor');
-  if (ed && mode !== 'netlist') buf[mode] = ed.value;     // the netlist tab is read-only
-}
-
-// The netlist tab: filled by Synthesize, gone when the design changes.
-function setNetlist(text) {
-  buf.netlist = text || '';
-  if (buf.netlist) {
-    const base = (fnBuf.verilog || 'untitled.v').replace(/\.[^.]*$/, '');
-    fnBuf.netlist = base + (board.family === 'gowin' ? '.vg' : '_netlist.v');
-  }
-  if (mode === 'netlist') {
-    if (!buf.netlist) mode = 'verilog';
-    const ed = document.getElementById('editor'); if (ed) ed.value = buf[mode] || '';
-    updateLineNums();
-  }
-  renderTabs();
+  const ed = editorBox();
+  if (ed) buf[mode] = ed.value;
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -1993,26 +1738,32 @@ function setStatus(s, msg) {
 // Apply the tab/label UI for a given editor mode (no content change).
 // Draw the two file tabs (name + which one is open).
 function renderTabs() {
-  for (const m of ['verilog', 'cst', 'netlist']) {
+  for (const m of ['verilog', 'cst']) {
     const t = document.getElementById('tab-' + m); if (!t) continue;
-    t.textContent = fnBuf[m] || '';
+    t.textContent = fnBuf[m];
     t.classList.toggle('active', m === mode);
   }
-  const nt = document.getElementById('tab-netlist');
-  if (nt) nt.style.display = buf.netlist ? '' : 'none';
-  const ed = document.getElementById('editor');
-  if (ed) ed.readOnly = mode === 'netlist';
 }
 
 // Open a file tab in the editor.
 window.setMode = function(m) {
-  const ed = document.getElementById('editor');
+  const ed = editorBox();
   syncBuf();                                // keep the outgoing tab's text
-  if (m === 'netlist' && !buf.netlist) m = 'verilog';
   mode = m;
-  if (ed) ed.value = buf[m] || '';
+  if (ed) ed.value = buf[m];
   renderTabs();
   updateLineNums();
+}
+
+// The editor: CodeMirror (codemirror.bundle.js), or a plain text box if that file is missing.
+var cmEditor = null;
+const cmBox = { get value() { return cmEditor.get(); }, set value(t) { cmEditor.show(mode, t); } };
+function editorBox() { return cmEditor ? cmBox : document.getElementById('editor'); }
+function editorInit() {
+  if (typeof SoftfpgaEditor === 'undefined') return;
+  try { cmEditor = SoftfpgaEditor.create(document.getElementById('cm-host'), () => window.onEdit()); } catch (e) { cmEditor = null; return; }
+  document.getElementById('cm-host').style.display = '';
+  document.getElementById('plain-editor').style.display = 'none';
 }
 
 // Double-click a tab to rename its file. The extension is kept.
@@ -2112,19 +1863,22 @@ function attachEmu(netlist) {
   emu = new ICE40Emu(netlist);
   window.__lastNetlist = netlist;
   swState = {};
-  for (const inp of emu.inputs) if (inp.kind === 'sw' || inp.kind === 'btn' || inp.kind === 'pin') swState[inp.net] = inputValue(inp);
+  for (const inp of emu.inputs) if (inp.kind === 'sw' || inp.kind === 'btn' || inp.kind === 'rx') swState[inp.net] = inputValue(inp);
   emu.reset(swState);
   setCycle(0);
   updateStats(); renderSwitches(); renderLEDs(); renderNets();
   renderLUTSel(); inspectLUT(0);
   laReset();                               // the logic analyzer starts a fresh recording
+  uartReset();
+  fastPrepare();
 }
 
 // Take the design off the board (after a new synthesis or a failed Place & Route).
 function detachEmu() {
   stopRun();
-  emu = null; swState = {};
+  emu = null; swState = {}; fast.eng = null; fast.wait = false;
   laReset();
+  uartReset();
   setCycle(0);
   { const nt = document.getElementById('net-tbl'); if (nt) nt.innerHTML = ''; }
   updateStats(); renderSwitches(); renderLEDs();
@@ -2143,21 +1897,19 @@ window.doCompile = async function() {
   try {
     log(`── Synthesizing ${fnBuf.verilog} with Yosys ──`, 'inf');
     const yj = await compileVerilog(src);
-    const netlist = yosysJsonToNetlist(yj, board.family);
-    netlist.lutMax = board.lutMax; netlist.chip = board.chip;
+    const netlist = yosysJsonToNetlist(yj);
     // Name each LUT by its function (NOT/XOR/AND/…) so the schematic shows what every LUT does.
     for (const l of (netlist.luts || [])) {
       if (!l.comment) { const c = lutComment(l.truth_table, l.inputs); if (c) l.comment = c; }
     }
-    if (lutCount(netlist) > board.lutMax) throw new Error(`LUT count ${lutCount(netlist)} > ${board.lutMax} (${board.chip})`);
+    if (netlist.luts.length > 5280) throw new Error(`LUT count ${netlist.luts.length} > 5280 (iCE40UP5K)`);
     synthNl = netlist;
-    synSetSource(src, { json: yj, name: board.chip });   // the Schematic tab draws this design
-    setNetlist(window.__lastNetlistV);                       // and the netlist tab shows it as Verilog
+    synSetSource(src);                       // the Schematic tab draws this design
     window.__lastNetlist = netlist;
     setStatus('done', 'synthesized');
     setTimeout(statusAtRest, 1500);
     updateStats(); renderLEDs();
-    log(`Utilisation: ${(lutCount(netlist)/board.lutMax*100).toFixed(1)}% of ${board.chip} (${lutCount(netlist)}/${board.lutMax} LUTs${netlist.alus ? `, ${netlist.alus} ALUs` : ''}, ${netlist.ffs.length} FFs)`, 'inf');
+    log(`Utilisation: ${(netlist.luts.length/5280*100).toFixed(1)}% of iCE40UP5K (${netlist.luts.length}/5280 LUTs, ${netlist.ffs.length} FFs)`, 'inf');
     if (!netlist.luts.length && !netlist.ffs.length) log('The design needs no logic cells: its outputs are wired straight to inputs or constants.', 'dim');
     // The ports are not connected to anything yet.
     const ins  = netlist.ports.filter(p => p.dir === 'input').map(p => p.name);
@@ -2216,11 +1968,11 @@ window.doPnR = function() {
 // ══════════════════════════════════════════════════════════════
 window.stepSim = function() {
   if (!emu) { log(synthNl ? 'Not on the board yet — press 📍 Place & Route first.' : 'Press ⚡ Synthesize first.', 'warn'); if (running) stopRun(); return; }
-  emu.tick();
+  boardTick();
   laSample();
   const c = emu.cycle;
   setCycle(c);
-  renderLEDs(); renderNets(); inspectLUT(inspLUT);
+  renderLEDs(); renderNets(); inspectLUT(inspLUT); uartFlush(); vgaFlush();
   laRender();
 }
 
@@ -2228,24 +1980,106 @@ window.stepSim = function() {
 // runs the clock cycles that are due (about 16 of them) and then draws once. An LED is
 // drawn as bright as the share of those cycles its pin was 1.
 let lastFrame = 0, laDrawnAt = 0;
-const MAX_CYCLES_PER_FRAME = 250;          // a slow machine or a hidden tab falls behind instead of freezing
+const MAX_CYCLES_PER_FRAME = 1000;          // a slow machine or a hidden tab falls behind instead of freezing
 function runFrame() {
   if (!emu) { stopRun(); return; }
   const now = performance.now();
+  if (fast.wait) { lastFrame = now; return; }              // the fast engine is being prepared
+  if (fast.eng) { runFast(now); return; }
   let due = Math.floor((now - lastFrame) * CLOCK_HZ / 1000);
   if (due < 1) return;
   if (due > MAX_CYCLES_PER_FRAME) { due = MAX_CYCLES_PER_FRAME; lastFrame = now; }
   else lastFrame += due * 1000 / CLOCK_HZ;
   const frame = frameStart();
   for (let i = 0; i < due; i++) {
-    emu.tick();
+    boardTick();
     laSample();
     frameTick(frame);
+    if ((i & 7) === 7 && performance.now() - now > (CLOCK_HZ > 1000 ? 20 : 40)) { lastFrame = performance.now(); break; }   // a big design on a slow machine: slow motion, not a frozen page
   }
   setCycle(emu.cycle);
   renderLEDs(frameEnd(frame));
-  renderNets(); inspectLUT(inspLUT);
+  renderNets(); inspectLUT(inspLUT); uartFlush(); vgaFlush(); showSpeed(now);
   if (now - laDrawnAt > 90) { laDrawnAt = now; laRender(); }     // the waveforms are redrawn 10 times a second
+}
+
+// ── 1 MHz and 25 MHz ──
+const clockName = () => CLOCK_HZ >= 1e6 ? CLOCK_HZ / 1e6 + ' MHz' : CLOCK_HZ / 1000 + ' kHz';
+const fast = { eng: null, wait: false };       // the compiled engine of the placed design, not used at 1 kHz
+const speed = { t: 0, c: 0, hz: 0 };
+
+// Another oscillator on the board. The design starts again from power-up.
+window.setClock = function(hz) {
+  hz = Number(hz);
+  document.getElementById('clk-sel').value = String(hz);
+  if (hz === CLOCK_HZ) return;
+  stopRun();
+  CLOCK_HZ = hz;
+  uartBauds();
+  document.getElementById('pcb-hz').textContent = clockName();
+  renderPinsCard();
+  if (emu) { emu.reset(swState); setCycle(0); renderLEDs(); renderNets(); inspectLUT(inspLUT); uartReset(); }
+  speed.hz = 0;
+  la.max = CLOCK_HZ > 1e6 ? 2500000 : CLOCK_HZ > 1000 ? 1000000 : 60000;
+  laResetView(); laReset();
+  fastPrepare();
+}
+
+function fastPrepare() {
+  fast.eng = null; fast.wait = false;
+  if (!emu || CLOCK_HZ <= 1000 || !emu.ffs.length || !emu.clkNet) return;
+  const pins = la.chans.map(c => c.net), why = fastWhyNot(emu, pins), me = emu;
+  const slow = (w) => log(`This design cannot use the fast engine (${w}). It runs correctly, but slower than ${clockName()}.`, 'warn');
+  if (why) { slow(why); return; }
+  fast.wait = true;
+  const t0 = performance.now();
+  FastEngine.create(emu, pins).then(e => {
+    if (emu !== me || CLOCK_HZ <= 1000) return;
+    fast.eng = e; fast.wait = false;
+    log(`Fast engine ready: ${emu.luts.length} LUTs and ${emu.ffs.length} flip-flops translated to ${Math.max(1, Math.round(e.info.bytes.length / 1024))} KB of WebAssembly in ${Math.round(performance.now() - t0)} ms.`, 'dim');
+  }).catch(e => { if (emu === me) { fast.wait = false; slow(e.message); } });
+}
+
+function runFast(now) {
+  let due = Math.floor((now - lastFrame) * CLOCK_HZ / 1000);
+  if (due < CLOCK_HZ * 0.02) return;                                   // about 40 screen updates a second
+  if (due > CLOCK_HZ * 0.06) { due = CLOCK_HZ * 0.06; lastFrame = now; }
+  else lastFrame += due * 1000 / CLOCK_HZ;
+  const e = fast.eng, frame = frameStart();
+  const txBit = uart.tx === null ? -1 : la.chans.findIndex(c => c.net === uart.tx);
+  let mask = 0;                                                        // the pins that light something
+  for (const io of [...frame.leds, ...frame.segs, frame.sel]) if (io) mask |= 1 << io.ch;
+  e.load();
+  while (due > 0) {
+    const n = Math.min(due, CLOCK_HZ > 1e6 ? FAST_CHUNK : 4096, uartDrive((v) => { e.store(); emu.setNet(uart.rx, v); e.load(); }));
+    e.run(n);
+    uartSent(n);
+    const w = e.words;
+    if (txBit >= 0) uartScan(w, n, txBit);
+    // brightness of the LEDs: at 25 MHz every 13th clock is enough to know the share of time a pin is 1
+    if (CLOCK_HZ > 1e6) { if (mask) for (let i = 0; i < n; i += 13) frameTick(frame, 1, w[i]); else frame.n = 1; }
+    else for (let i = 0; i < n;) { let j = i + 1; while (j < n && ((w[j] ^ w[i]) & mask) === 0) j++; frameTick(frame, j - i, w[i]); i = j; }
+    laWords(w, n);
+    vgaFeed(w, n);
+    due -= n;
+    if (performance.now() - now > 35) { lastFrame = now; break; }      // slower than the clock: slow motion, not a frozen page
+  }
+  e.store();
+  setCycle(emu.cycle);
+  renderLEDs(frameEnd(frame));
+  renderNets(); inspectLUT(inspLUT); uartFlush(); vgaFlush(); showSpeed(now);
+  if (now - laDrawnAt > 90) { laDrawnAt = now; laRender(); }
+}
+
+// Above 1 kHz the speed really reached is shown beside the status dot.
+function showSpeed(now) {
+  if (CLOCK_HZ <= 1000) { speed.hz = 0; return; }
+  if (!speed.t) { speed.t = now; speed.c = emu.cycle; return; }
+  if (now - speed.t < 500) return;
+  const f = (emu.cycle - speed.c) / (now - speed.t) / 1000;
+  speed.hz = f * 1e6;
+  document.getElementById('stxt').textContent = f >= 0.1 ? `running at ${f.toFixed(f < 9.95 ? 2 : 1)} MHz` : `running at ${Math.round(f * 1000)} kHz`;
+  speed.t = now; speed.c = emu.cycle;
 }
 
 function stopRun() {
@@ -2265,7 +2099,7 @@ window.toggleRun = function() {
   btn.classList.toggle('active', running);
   document.getElementById('sdot').classList.toggle('running', running);
   document.getElementById('stxt').textContent = running ? 'running' : 'paused';
-  if (running) { lastFrame = performance.now(); timer = setInterval(runFrame, 16); }
+  if (running) { lastFrame = performance.now(); speed.t = 0; timer = setInterval(runFrame, 16); }
   else { clearInterval(timer); renderLEDs(); laRender(); }   // paused: show the pins exactly as they are
 }
 
@@ -2289,7 +2123,6 @@ const SEG_NAMES = ['seg-a','seg-b','seg-c','seg-d','seg-e','seg-f','seg-g','seg-
 // Without it the pins are shown as they are right now.
 function renderLEDs(duty) {
   if (board.id === 'icebreaker') return renderIce(duty);
-  if (board.id === 'tangnano9k') return renderTang(duty);
   const el = document.getElementById('leds-display'); if(!el) return;
   // The board always shows 8 LED slots (led7 left → led0 right), fixed.
   if (el.children.length !== 8) {
@@ -2327,7 +2160,6 @@ function renderLEDs(duty) {
 
 function renderSwitches() {
   if (board.id === 'icebreaker') return renderIceInputs();
-  if (board.id === 'tangnano9k') return renderTangInputs();
   const el=document.getElementById('sw-grid'); if(!el) return;
   // Which net is each switch wired to (by Place & Route)?
   const netForBit = {}, nameForBit = {};
@@ -2368,12 +2200,15 @@ function frameStart() {
     led: [0,0,0,0,0,0,0,0], dig: [[0,0,0,0,0,0,0], [0,0,0,0,0,0,0]],
   };
 }
-function frameTick(f) {
-  f.n++;
-  for (const io of f.leds) { const v = emu.rd(io.net); if (io.low ? !v : v) f.led[io.bit]++; }
+// k cycles with the same pins. word: the recorded pins (bit i = channel i); without it they are read from the design.
+function frameTick(f, k, word) {
+  k = k || 1;
+  const val = (io) => word === undefined ? emu.rd(io.net) : (word >>> io.ch) & 1;
+  f.n += k;
+  for (const io of f.leds) { const v = val(io); if (io.low ? !v : v) f.led[io.bit] += k; }
   if (f.segs.length) {
-    const d = f.sel ? (emu.rd(f.sel.net) ? 0 : 1) : 0;                  // digit select: 1 = right digit (index 0)
-    for (const io of f.segs) if (!emu.rd(io.net)) f.dig[d][io.bit]++;   // segments are lit at 0
+    const d = f.sel ? (val(f.sel) ? 0 : 1) : 0;                  // digit select: 1 = right digit (index 0)
+    for (const io of f.segs) if (!val(io)) f.dig[d][io.bit] += k;   // segments are lit at 0
   }
 }
 function frameEnd(f) {
@@ -2508,91 +2343,16 @@ function renderIceInputs() {
   }
 }
 
-// ══════════════════════════════════════════════════════════════
-//  Tang Nano 9K board
-//  Six LEDs (lit at 0) and the buttons S1 and S2 (0 while pressed).
-//  Drawn as the board lies with its USB connector and buttons at the top: S2 on the left,
-//  S1 on the right, and the LEDs LED5 … LED0 from left to right, so LED0 (the lowest bit)
-//  is on the right, as a binary number is read.
-// ══════════════════════════════════════════════════════════════
-const TANG_LED_PINS = [10, 11, 13, 14, 15, 16];
-const TANG_BTN = [{ name: 'S1', pin: 4 }, { name: 'S2', pin: 3 }];
-
-function tangBuild() {
-  const el = document.getElementById('pcb-tangnano9k');
-  if (!el || el.dataset.built) return;
-  el.dataset.built = '1';
-  let leds = '';
-  for (let b = 5; b >= 0; b--)
-    leds += `<div class="led-cell"><div class="led a" id="tang_led${b}"></div><div class="led-lbl">LED${b}</div><div class="pin-lbl">pin ${TANG_LED_PINS[b]}</div></div>`;
-  const btn = (b) => `<div class="ice-btn-cell"><button class="ice-btn" id="tang_btn${b}"></button><span>${TANG_BTN[b].name}</span><i>pin ${TANG_BTN[b].pin}</i></div>`;
-  el.innerHTML = `
-    <div class="board-row-title">Buttons · 0 while pressed</div>
-    <div class="tang-btns">${btn(1)}${btn(0)}</div>
-    <div class="board-row-title">LEDs · lit at 0</div>
-    <div class="led-row tang-leds">${leds}</div>
-    <div class="pcb-stencil">Tang Nano 9K · GW1NR-9C<br><span class="pcb-clk">clock = pin 52 · 1 kHz (27 MHz on the board)</span></div>`;
-  for (let b = 0; b < 2; b++) {
-    document.getElementById('tang_btn' + b).addEventListener('click', () => {
-      btnDown[b] ^= 1;
-      const inp = emu && emu.inputs.find(i => i.kind === 'btn' && i.bit === b);
-      if (inp) { swState[inp.net] = inputValue(inp); emu.setNet(inp.net, swState[inp.net]); }
-      renderTangInputs(); renderLEDs(); renderNets(); inspectLUT(inspLUT);
-    });
-  }
-}
-
-// duty (optional): for each LED, the share of the last frame it was lit (0..1).
-function renderTang(duty) {
-  tangBuild();
-  const named = {}, lit = {};
-  if (emu) for (const io of emu.getIO()) if (io.kind === 'led') { named[io.bit] = io.name; lit[io.bit] = (io.low ? !io.value : io.value) ? 1 : 0; }
-  for (let b = 0; b < 6; b++) {
-    const e = document.getElementById('tang_led' + b); if (!e) continue;
-    const v = named[b] === undefined ? 0 : duty ? duty[b] : lit[b], on = v > 0.02;
-    e.classList.toggle('on', on);
-    e.style.opacity = on && v < 0.98 ? (0.12 + 0.88 * v).toFixed(2) : '';
-    e.title = named[b] ? `pin ${TANG_LED_PINS[b]} ← ${named[b]}` : `LED${b}, pin ${TANG_LED_PINS[b]} — not connected`;
-  }
-  const cnt = document.getElementById('io-count');
-  if (cnt) cnt.textContent = emu ? `${emu.inputs.length} in · ${emu.ios.length} out placed` : (synthNl ? 'synthesized, not placed' : '');
-}
-
-function renderTangInputs() {
-  tangBuild();
-  const btnNet = {};
-  if (emu) for (const inp of emu.inputs) if (inp.kind === 'btn') btnNet[inp.bit] = inp.name;
-  for (let b = 0; b < 2; b++) {
-    const e = document.getElementById('tang_btn' + b); if (!e) continue;
-    e.classList.toggle('down', !!btnDown[b]);
-    e.style.opacity = emu && !btnNet[b] ? '.45' : '';
-    e.title = btnNet[b] ? `pin ${TANG_BTN[b].pin} → ${btnNet[b]} · click to hold, click again to release` : `${TANG_BTN[b].name}, pin ${TANG_BTN[b].pin} — not connected`;
-  }
-}
-
 // ── Choosing the board ──
-function renderDeviceCard() {
-  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
-  set('dev-chip', board.chip); set('dev-luts', board.lutMax + ' LUTs'); set('dev-ffs', board.ffMax + ' FFs');
-}
-
 function renderPinsCard() {
   const el = document.getElementById('pins-card-body'); if (!el) return;
   const row = (k, v) => `<div class="info-row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
-  if (board.id === 'tangnano9k') {
-    el.innerHTML = row('Clock, 1 kHz (27 MHz on the board)', '52') + row('LED0 – LED5, lit at 0', '10 11 13 14 15 16')
-      + row('Buttons S1 · S2, 0 when pressed', '4 · 3') + row('UART TX · RX (not drawn)', '17 · 18')
-      + row('Header pins (not drawn)', '25–42, 48–57, 63, 68–86')
-      + '<div class="info-note">Header pins are not drawn; watch them in the Logic analyzer. An input on one reads 1 (pull-up).</div>'
-      + '<div class="info-note">In the .cst file, one line per port bit, as in Gowin IDE:<br><code>IO_LOC "led[0]" 10;</code></div>';
-    return;
-  }
   el.innerHTML = board.id === 'icebreaker'
-    ? row('Clock CLK, 1 kHz', '35') + row('Button BTN_N', '10') + row('LEDR_N · LEDG_N', '11 · 37')
+    ? row('Clock CLK, ' + clockName(), '35') + row('UART TX · RX', '9 · 6') + row('Button BTN_N', '10') + row('LEDR_N · LEDG_N', '11 · 37')
       + row('LED1 – LED5', '26 27 25 23 21') + row('BTN1 – BTN3', '20 19 18')
       + row('7-segment a – g', '4 2 47 45 3 48 46') + row('7-segment digit select', '44') + row('DIP switch 1 – 8', '43 38 34 31 42 36 32 28')
       + '<div class="info-note">The pin file <code>icebreaker.pcf</code> names every pin. Use those names for your ports, or add your own line:<br><code>set_io myport 26</code></div>'
-    : row('Switches sw0–sw7', '0 – 7') + row('LEDs led0–led7', '8 – 15') + row('7-segment a–g, dp', '8 – 15') + row('Clock, 1 kHz', '16')
+    : row('Switches sw0–sw7', '0 – 7') + row('LEDs led0–led7', '8 – 15') + row('7-segment a–g, dp', '8 – 15') + row('Clock, ' + clockName(), '16') + row('UART TX · RX', '17 · 18') + row('VGA hsync, vsync', '19, 20') + row('VGA red, green, blue', '21 – 26')
       + '<div class="info-note">In the .cst file, one line per port bit:<br><code>IO_LOC "led[0]" 8;</code></div>';
 }
 
@@ -2604,24 +2364,15 @@ window.setBoard = function(id) {
     syncBuf();
     detachEmu();
     // the pin file belongs to the board: a new board starts with its own, the design is kept
-    // pin numbers belong to the board, and a netlist to its chip
-    const keepPins = buf.cst.trim() && buf.cst !== board.cstDefault && board.cstExt === next.cstExt && board.family === next.family;
-    const newChip = next.family !== board.family;
+    const keepPins = buf.cst.trim() && buf.cst !== board.cstDefault && board.cstExt === next.cstExt;
     board = next;
-    btnDown.fill(0);
-    if (newChip && syn.chip) { syn.chip = null; syn.cache.chip = null; if (bottomMode === 'syn') synRender(); }
-    if (newChip && buf.netlist) setNetlist('');
-    if (newChip && synthNl) {
-      synthNl = null; window.__lastNetlist = null;
-      log(`The ${board.chip} is a different chip from the last synthesis: press ⚡ Synthesize again.`, 'warn');
-    }
     if (!keepPins) { buf.cst = board.cstDefault; fnBuf.cst = board.cstName; }
-    const ed = document.getElementById('editor'); if (ed && mode === 'cst') ed.value = buf.cst;
+    const ed = editorBox(); if (ed && mode === 'cst') ed.value = buf.cst;
     log(`Board: ${board.name}. The pin file is ${fnBuf.cst}. ${synthNl ? 'Press 📍 Place & Route to put the design on it.' : ''}`, 'inf');
   }
   if (sel) sel.value = board.id;
   for (const b of Object.keys(BOARDS)) { const p = document.getElementById('pcb-' + b); if (p) p.style.display = b === board.id ? '' : 'none'; }
-  buildExTabs(); renderTabs(); updateLineNums(); renderPinsCard(); renderDeviceCard(); updateStats();
+  buildExTabs(); renderTabs(); updateLineNums(); renderPinsCard(); vgaRender();
   renderLEDs(); renderSwitches();
   setNext(synthNl ? 'pnr' : 'synth');
 }
@@ -2634,12 +2385,29 @@ window.setBoard = function(id) {
 //    sample 0   = the state at power-up, before the first clock edge
 //    sample k   = the state during clock cycle k (after the k-th rising edge)
 // ══════════════════════════════════════════════════════════════
+// The recording: a growing row of 32-bit words. Old samples are dropped at the front.
+class LaBuffer {
+  constructor(cap) { this.a = new Uint32Array(Math.min(cap, 65536)); this.cap = cap; this.s = 0; this.length = 0; }
+  at(i) { return this.a[this.s + i]; }
+  add(w, n) {
+    if (this.s + this.length + n > this.a.length) {
+      if (this.length + n > this.a.length / 2 && this.a.length < this.cap) {
+        const b = new Uint32Array(Math.min(this.cap, Math.max(this.a.length * 2, (this.length + n) * 2)));
+        b.set(this.a.subarray(this.s, this.s + this.length)); this.a = b;
+      } else this.a.copyWithin(0, this.s, this.s + this.length);
+      this.s = 0;
+    }
+    this.a.set(n === w.length ? w : w.subarray(0, n), this.s + this.length);
+    this.length += n;
+  }
+  drop(k) { this.s += k; this.length -= k; }
+}
 const la = {
   chans: [],        // { name, net, pin, kind: 'clk' | 'in' | 'out' }
   shown: new Set(), // names of the pins switched on in the pin row (every pin is recorded, shown or not)
-  samples: [],      // one number per sample: bit i is the value of channel i (small: a minute is about 0.5 MB)
+  samples: new LaBuffer(65536),      // one number per sample: bit i is the value of channel i (small: a minute is about 0.5 MB)
   base: 0,          // cycle number of samples[0] (grows when old samples are dropped)
-  max: 60000,       // samples kept: one minute at 1 kHz
+  max: 60000,       // samples kept: one minute at 1 kHz; one second at 1 MHz, 0.1 s at 25 MHz
   span: 1000,       // cycles shown: one second
   pos: null,        // first sample shown; null = follow the newest
   mark: null,       // the time marker, in tenths of a cycle since power-up (0.1 ms steps at 1 kHz); null = none
@@ -2649,7 +2417,7 @@ let bottomMode = 'console';
 
 // Channels of the placed design: clock first, then inputs, then outputs, each by pin number.
 function laReset() {
-  la.chans = []; la.samples = []; la.base = 0; la.pos = null; la.mark = null;
+  la.chans = []; la.samples = new LaBuffer(la.max * 2 + 50000); la.base = 0; la.pos = null; la.mark = null;
   if (emu) {
     const byPin = (a, b) => a.pin - b.pin;
     for (const i of emu.inputs.filter(i => i.kind === 'clk')) la.chans.push({ name: i.name, net: i.net, pin: i.pin, kind: 'clk' });
@@ -2658,10 +2426,12 @@ function laReset() {
     // the choice of pins survives a new Place & Route of the same design
     const names = new Set(la.chans.map(c => c.name));
     la.shown = new Set([...la.shown].filter(n => names.has(n)));
+    for (const o of emu.ios) o.ch = la.chans.findIndex(c => c.name === o.name);
     laSample();
   }
   laRenderPins();
   laRender();
+  vgaReset();
 }
 
 // The pin row: one button per placed pin. All start switched off, like probes that are
@@ -2694,24 +2464,35 @@ function laSample() {
   if (!emu || !la.chans.length) return;
   let row = 0;
   for (let i = 0; i < la.chans.length; i++) if (emu.rd(la.chans[i].net)) row |= 1 << i;
-  la.samples.push(row);
-  if (la.samples.length > la.max + 2000) {              // drop the oldest in one go, not one per cycle
+  la.samples.add([row], 1);
+  vgaFeed([row], 1);
+  laTrim(2000);
+}
+function laWords(w, n) {
+  if (!la.chans.length) return;
+  la.samples.add(w, n);
+  laTrim(20000);
+}
+function laTrim(extra) {
+  if (la.samples.length > la.max + extra) {              // drop the oldest in one go, not one per cycle
     const k = la.samples.length - la.max;
-    la.samples.splice(0, k); la.base += k;
+    la.samples.drop(k); la.base += k;
     if (la.pos !== null) la.pos = Math.max(0, la.pos - k);
   }
 }
 
-const LA_SPAN0 = 1000, LA_SPAN_MIN = 2, LA_SPAN_MAX = 62000;   // up to the whole recording
+const LA_SPAN0 = 1000, LA_SPAN_MIN = 2;
 
 // Zoom: show `factor` times as many cycles. While the view follows the newest cycle it
 // keeps following; when scrolled back, the cycle at `anchor` (0 = left edge, 1 = right
 // edge of the plot; the mouse position) stays where it is.
+const laSpanMax = () => la.max + (CLOCK_HZ > 1000 ? 20000 : 2000);      // up to the whole recording
 window.laZoom = function(factor, anchor) {
   const old = la.span;
+  if (la.pos === null && !running && anchor !== undefined) la.pos = Math.max(0, la.samples.length - old);   // paused: zoom at the mouse
   let span = Math.round(old * factor);
   if (span === old) span += factor > 1 ? 1 : -1;
-  span = Math.max(LA_SPAN_MIN, Math.min(LA_SPAN_MAX, span));
+  span = Math.max(LA_SPAN_MIN, Math.min(laSpanMax(), span));
   if (la.pos !== null) {
     const a = anchor === undefined ? 0.5 : Math.max(0, Math.min(1, anchor));
     laPanTo(Math.round(la.pos + a * old - a * span), span);
@@ -2733,7 +2514,7 @@ function laPanTo(start, span) {
 // Double-click: fit. The whole recording is shown, from power-up to now; the marker stays.
 // While the design runs, the view then keeps showing that much time, ending at now.
 window.laFit = function() {
-  la.span = Math.max(LA_SPAN_MIN, Math.min(LA_SPAN_MAX, la.samples.length));
+  la.span = Math.max(LA_SPAN_MIN, Math.min(laSpanMax(), la.samples.length));
   la.pos = null;
   laRender();
 }
@@ -2751,8 +2532,11 @@ const laSec = (tenths) => tenths / LA_SUB / CLOCK_HZ;
 function laFmt(sec) {
   const a = Math.abs(sec);
   if (a === 0) return '0 s';
-  if (a < 1) return +(sec * 1000).toFixed(1) + ' ms';
-  return sec.toFixed(3) + ' s';
+  const d = CLOCK_HZ > 1e6 ? 9 : CLOCK_HZ > 1000 ? 7 : 4;   // digits that show a tenth of a cycle, in seconds
+  if (a < 1e-6 && d === 9) return Math.round(sec * 1e9) + ' ns';
+  if (a < 0.001 && d > 4) return +(sec * 1e6).toFixed(d - 6) + ' µs';
+  if (a < 1) return +(sec * 1000).toFixed(d - 3) + ' ms';
+  return sec.toFixed(d === 4 ? 3 : d) + ' s';
 }
 
 // Click: put the time marker (one vertical line, as in VeriSim) at the mouse.
@@ -2774,7 +2558,7 @@ function laValueAt(ci, tenths) {
   const cyc = Math.floor(tenths / LA_SUB);
   const i = Math.max(0, Math.min(n - 1, cyc - la.base));
   if (la.chans[ci].kind === 'clk') return cyc >= 1 && cyc - la.base < n && tenths % LA_SUB < LA_SUB / 2 ? 1 : 0;
-  return (la.samples[i] >> ci) & 1;
+  return (la.samples.at(i) >>> ci) & 1;
 }
 
 // Values of the multi-bit ports at one sample, as hex: "led=0x2a  step=0x3"
@@ -2829,8 +2613,8 @@ function laRender() {
 
   let g = '';
   // time axis: seconds since power-up; one faint line per cycle, 10 ms ticks when zoomed in
-  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find(k => k * cw >= 52) || 20000;
-  const stepSec = step / CLOCK_HZ, dec = stepSec >= 1 ? 0 : stepSec >= 0.1 ? 1 : stepSec >= 0.01 ? 2 : 3;
+  const step = (CLOCK_HZ > 1e6 ? [1, 5, 25, 50, 125, 250, 500, 1250, 2500, 5000, 12500, 25000, 50000, 125000, 250000, 500000, 1250000] : [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000]).find(k => k * cw >= (CLOCK_HZ > 1000 ? 96 : 52)) || 500000;
+  const stepSec = step / CLOCK_HZ, dec = Math.max(0, Math.ceil(-Math.log10(stepSec) - 1e-9));
   for (let i = start; i <= start + span; i++) {
     const abs = la.base + i, major = abs % step === 0;
     if (major || cw >= 6) g += `<line x1="${X(i)}" y1="${TOP - 4}" x2="${X(i)}" y2="${H - 3}" class="${major ? 'la-grid major' : 'la-grid'}"/>`;
@@ -2852,7 +2636,7 @@ function laRender() {
     const y0 = TOP + row * RH, yH = y0 + 3, yL = y0 + RH - 5;
     g += `<text x="4" y="${yL - 1}" class="la-name la-${c.kind}">${c.name}<tspan class="la-pin" dx="5">${c.pin}</tspan></text>`;
     g += `<text x="${NAMEW - 9}" y="${yL - 1}" class="la-val" text-anchor="end">${laValueAt(ci, valT)}</text>`;
-    let d = '', prev = null;
+    let d = '', prev = null, lastX = -9, full = false;
     if (c.kind === 'clk' && cw < 4) {
       // zoomed out, the clock edges are closer than a pixel: draw it as a band
       const first = Math.max(start, 1 - la.base);
@@ -2860,18 +2644,23 @@ function laRender() {
       if (end > first) g += `<rect x="${X(first)}" y="${yH}" width="${(X(end) - X(first)).toFixed(1)}" height="${yL - yH}" class="la-clkband"/>`;
     } else {
       for (let i = start; i < end; i++) {
-        const v = (la.samples[i] >> ci) & 1;
+        const v = (la.samples.at(i) >>> ci) & 1;
         if (c.kind === 'clk' && la.base + i >= 1) {
           // the clock itself: high for the first half of every cycle
           d += (d ? `L${X(i)} ${yL}` : `M${X(i)} ${yL}`) + `V${yH}H${+(X(i) + cw / 2).toFixed(1)}V${yL}H${X(i + 1)}`;
         } else {
           // one line segment per stretch of equal values, however many cycles it spans
           const y = v ? yH : yL;
-          if (!d) d = `M${X(i)} ${y}`; else if (prev !== v) d += `H${X(i)}V${y}`;
+          if (!d) d = `M${X(i)} ${y}`;
+          else if (prev !== v) {
+            const x = X(i);
+            if (x - lastX >= 0.5) { d += `V${prev ? yH : yL}H${x}V${y}`; lastX = x; full = false; }
+            else if (!full) { d += `V${yH}V${yL}`; full = true; }      // many changes within one pixel: one full-height stroke
+          }
         }
         prev = v;
       }
-      if (d && c.kind !== 'clk') d += `H${X(end)}`; else if (d && la.base + start < 1) d += '';
+      if (d && c.kind !== 'clk') d += `V${prev ? yH : yL}H${X(end)}`; else if (d && la.base + start < 1) d += '';
     }
     g += `<path d="${d || `M${X(start)} ${yL}`}" class="la-trace la-${c.kind}" data-ch="${c.name}"/>`;
   });
@@ -2879,23 +2668,25 @@ function laRender() {
   if (read) {
     const txt = la.mark !== null ? 'Marker: ' + laFmt(laSec(la.mark)) : 'now ' + laFmt(laSec(nowT));
     const i = Math.max(0, Math.min(n - 1, Math.floor(valT / LA_SUB) - la.base));
-    const buses = laBuses(la.samples[i]);
+    const buses = laBuses(la.samples.at(i));
     read.textContent = txt + (buses ? '   ' + buses : '');
   }
 }
 
 // Bottom panel: Console or Logic analyzer.
 window.showBottom = function(which) {
-  bottomMode = which === 'la' ? 'la' : which === 'syn' ? 'syn' : 'console';
+  bottomMode = which === 'la' ? 'la' : which === 'syn' ? 'syn' : which === 'uart' ? 'uart' : which === 'vga' ? 'vga' : 'console';
   const box = document.getElementById('bottom-box');
   const set = (id, on) => { const e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; };
   set('log-out', bottomMode === 'console'); set('clear-log-btn', bottomMode === 'console');
-  set('la-pane', bottomMode === 'la'); set('syn-pane', bottomMode === 'syn');
+  set('la-pane', bottomMode === 'la'); set('syn-pane', bottomMode === 'syn'); set('uart-pane', bottomMode === 'uart'); set('vga-pane', bottomMode === 'vga');
   if (box) box.classList.toggle('tall', bottomMode !== 'console');
   applyBottomHeight();                       // each tab keeps the height the user gave it
-  for (const [id, m] of [['btab-console', 'console'], ['btab-la', 'la'], ['btab-syn', 'syn']]) { const b = document.getElementById(id); if (b) b.classList.toggle('active', m === bottomMode); }
+  for (const [id, m] of [['btab-console', 'console'], ['btab-la', 'la'], ['btab-syn', 'syn'], ['btab-uart', 'uart'], ['btab-vga', 'vga']]) { const b = document.getElementById(id); if (b) b.classList.toggle('active', m === bottomMode); }
   laRender();
   synRender();
+  uartRender();
+  vgaRender();
 }
 
 // Mouse on the plot:  click = marker · wheel = zoom · drag = pan · double-click = fit
@@ -2934,7 +2725,7 @@ function laInitMouse() {
 // ── Splitter between the editor and the bottom panel ──
 // Drag it up or down to give the Console / Logic analyzer more or less room.
 // Each tab remembers its own height; double-click the bar to go back to the default.
-const bottomH = { console: null, la: null, syn: null };
+const bottomH = { console: null, la: null, syn: null, uart: null, vga: null };
 function applyBottomHeight() {
   const box = document.getElementById('bottom-box'); if (!box) return;
   const h = bottomH[bottomMode];
@@ -2968,12 +2759,451 @@ function initSplitter() {
 }
 
 // ══════════════════════════════════════════════════════════════
+//  FAST ENGINE  (used at the 1 MHz and 25 MHz clocks)
+//  Still LUT4s and flip-flops, but instead of looking every one of them up again on
+//  every clock, the placed netlist is translated once into a WebAssembly program:
+//    - wires disappear: a LUT reads its four inputs directly
+//    - a LUT becomes the few logic operations of its truth table
+//    - LUTs that only feed flip-flops with a clock enable are skipped while the enable is 0,
+//      and so are LUTs fed only by flip-flops that were not enabled
+//  ICE40Emu stays the reference. The state of the design is copied from it before a run
+//  and back after it, so the board, Step and the switches work the same with both.
+//  Designs with derived, gated or falling-edge clocks or combinational loops are not
+//  translated; they stay on ICE40Emu.
+// ══════════════════════════════════════════════════════════════
+const FAST_CHUNK = 16384;                      // clock cycles per call at most
+
+function fastWhyNot(emu, pins) {
+  if (!emu.clkNet) return 'no clock';
+  if (emu.loop) return 'combinational loop';
+  if (pins.length > 32) return 'more than 32 pins';
+  for (const f of emu.ffs) if (f.neg || (f.c_net || '__clk') !== emu.clkNet) return 'a derived, gated or falling-edge clock';
+  const c = emu.clkNet;
+  for (const l of emu.luts) if (l.inputs.includes(c)) return 'the clock is used as data';
+  for (const x of emu.carries) if (x.i0 === c || x.i1 === c || x.ci === c) return 'the clock is used as data';
+  for (const f of emu.ffs) if (f.d_net === c || f.e_net === c || f.sr_net === c) return 'the clock is used as data';
+  return null;
+}
+
+// Cheapest way to compute a truth table with 0/1 values, found by splitting on one input at a time.
+const fastMemo = new Map();
+function fastExpr(tt) {
+  if (fastMemo.has(tt)) return fastMemo.get(tt);
+  const M = [0xAAAA, 0xCCCC, 0xF0F0, 0xFF00];
+  let best = null;
+  const take = (cost, e) => { if (!best || cost < best.cost) best = { cost, ...e }; };
+  if (tt === 0 || tt === 0xFFFF) take(0, { op: 'k', k: tt ? 1 : 0 });
+  else for (let v = 0; v < 4; v++) {
+    const s = 1 << v, hi = tt & M[v], lo = tt & ~M[v] & 0xFFFF;
+    const f1 = hi | (hi >> s), f0 = lo | ((lo << s) & 0xFFFF);
+    if (f0 === f1) continue;                                      // does not depend on this input
+    const inv = (x) => x ^ 0xFFFF, c = (x) => fastExpr(x).cost;
+    if (f0 === 0 && f1 === 0xFFFF) take(0, { op: 'v', v });
+    else if (f1 === 0 && f0 === 0xFFFF) take(1, { op: 'not', v });
+    else if (f0 === 0) take(1 + c(f1), { op: 'and', v, a: f1 });
+    else if (f1 === 0xFFFF) take(1 + c(f0), { op: 'or', v, a: f0 });
+    else if (f1 === 0) take(1 + c(f0), { op: 'gt', v, a: f0 });         // f0 and not v  =  f0 > v
+    else if (f0 === 0xFFFF) take(1 + c(f1), { op: 'ge', v, a: f1 });    // f1 or not v   =  f1 >= v
+    else if (f0 === inv(f1)) take(1 + c(f0), { op: 'xor', v, a: f0 });
+    else take(2 + c(f0) + c(f1), { op: 'sel', v, a: f1, b: f0 });
+  }
+  fastMemo.set(tt, best);
+  return best;
+}
+
+// Translate the netlist. pins: nets recorded each cycle, bit i of a word = pins[i].
+function fastBuild(emu, pins) {
+  const isConst = (n) => n == null || n === 'const0' || n === 'const1';
+  const Q = (f) => f.q_net || f.id + '_q';
+  const cells = emu.order, drv = new Map(cells.map((x, i) => [x.out, i]));
+  const ffs = emu.ffs.map(f => ({ f, q: Q(f), g: f.e_net && !isConst(f.e_net) && !f.sr_async ? f.e_net : '*' }));
+
+  // Which enable needs a LUT? A LUT used by one enable group only belongs to that group.
+  const owner = new Array(cells.length).fill(null);
+  const need = (net, g) => { const i = drv.get(net); if (i !== undefined) owner[i] = owner[i] === null || owner[i] === g ? g : '*'; };
+  for (const p of pins) need(p, '*');
+  for (const { f, g } of ffs) { need(f.d_net, g); need(f.e_net, '*'); need(f.sr_net, f.sr_async ? '*' : g); }
+  for (let i = cells.length - 1; i >= 0; i--) if (owner[i] !== null) for (const n of cells[i].ins) need(n, owner[i]);
+
+  // Every net that is used gets a local variable; its place in memory is the same number.
+  const idx = new Map(), names = [];
+  const L = (n) => { let i = idx.get(n); if (i === undefined) { i = names.length; idx.set(n, i); names.push(n); } return i; };
+  for (const p of pins) L(p);
+  for (const x of ffs) { L(x.q); for (const n of [x.f.d_net, x.f.e_net, x.f.sr_net]) if (!isConst(n)) L(n); }
+  cells.forEach((x, i) => { if (owner[i] !== null) { L(x.out); for (const n of x.ins) if (!isConst(n)) L(n); } });
+  const nNet = names.length, BASE = 3;                 // locals: 0 = cycles (parameter), 1 = write address, 2 = flag, then the nets
+  const T = (k) => BASE + nNet + k;                    // next value of flip-flop k
+  const E0 = BASE + nNet + ffs.length;                 // copies of the enables
+
+  const b = [];
+  const u = (n) => { do { const c = n & 127; n >>>= 7; b.push(n ? c | 128 : c); } while (n); };
+  const s = (n) => { for (;;) { const c = n & 127; n >>= 7; if ((n === 0 && !(c & 64)) || (n === -1 && (c & 64))) { b.push(c); return; } b.push(c | 128); } };
+  const k = (n) => { b.push(0x41); s(n); }, get = (i) => { b.push(0x20); u(i); }, set = (i) => { b.push(0x21); u(i); };
+  const rd = (n) => { if (n === 'const1') k(1); else if (isConst(n)) k(0); else get(BASE + L(n)); };
+  const OP = { and: 0x71, or: 0x72, xor: 0x73, gt: 0x4B, ge: 0x4F };
+  const lut = (tt, ins) => {
+    const e = fastExpr(tt), v = () => rd(ins[e.v]);
+    if (e.op === 'k') k(e.k);
+    else if (e.op === 'v') v();
+    else if (e.op === 'not') { v(); b.push(0x45); }
+    else if (e.op === 'sel') { lut(e.a, ins); lut(e.b, ins); v(); b.push(0x1B); }
+    else { lut(e.a, ins); v(); b.push(OP[e.op]); }
+  };
+  const cell = (x) => {
+    if (x.t === 0) {
+      // inputs tied to a constant are folded into the truth table first
+      let tt = x.c.truth_table & 0xFFFF; const M = [0xAAAA, 0xCCCC, 0xF0F0, 0xFF00];
+      for (let i = 0; i < 4; i++) { const n = x.c.inputs[i]; if (!isConst(n)) continue; const h = 1 << i;
+        if (n === 'const1') { const z = tt & M[i]; tt = z | (z >> h); } else { const z = tt & ~M[i] & 0xFFFF; tt = z | ((z << h) & 0xFFFF); } }
+      lut(tt, x.c.inputs);
+    } else { rd(x.c.i0); rd(x.c.i1); b.push(0x6A); rd(x.c.ci); b.push(0x6A); k(1); b.push(0x4B); }   // carry: sum of three > 1
+    set(BASE + L(x.out));
+  };
+  const next = (x, i) => {                             // the value flip-flop i takes at the clock edge
+    const f = x.f;
+    const data = () => { if (x.g === '*' && f.e_net && !f.sr_async) { rd(f.d_net); get(BASE + L(x.q)); rd(f.e_net); b.push(0x1B); } else if (f.sr_async && f.e_net) { rd(f.d_net); get(BASE + L(x.q)); rd(f.e_net); b.push(0x1B); } else rd(f.d_net); };
+    data();
+    if (f.sr_net) { if (f.sr_val) { rd(f.sr_net); b.push(0x72); } else { rd(f.sr_net); b.push(0x4B); } }
+    set(T(i));
+  };
+  const groups = [...new Set(ffs.map(x => x.g))].filter(g => g !== '*');
+  const inGroup = (g) => ffs.map((x, i) => i).filter(i => ffs[i].g === g);
+  const own = new Map(); cells.forEach((x, i) => { if (owner[i] !== null) { if (!own.has(owner[i])) own.set(owner[i], []); own.get(owner[i]).push(x); } });
+  const async_ = ffs.filter(x => x.f.sr_async && x.f.sr_net);
+
+  for (let i = 0; i < nNet; i++) { k(0); b.push(0x28, 2); u(i * 4); set(BASE + i); }        // load the state
+  k(nNet * 4); set(1);
+  // pins driven by nothing in the design are inputs: constant during a run, so they are packed once
+  const FIXED = E0 + groups.length, qs = new Set(ffs.map(x => x.q));
+  const fixed = (p) => isConst(p) || (!qs.has(p) && !drv.has(p));
+  const pack = (want) => pins.forEach((p, i) => { if (p === emu.clkNet || fixed(p) !== want) return; rd(p); if (i) { k(i); b.push(0x74); } b.push(0x72); });
+  k(0); pack(true); set(FIXED);
+  const loopTop = () => b.push(0x03, 0x40);
+  loopTop();
+  // 1. next value of every flip-flop that is enabled
+  groups.forEach((g, j) => {
+    rd(g); b.push(0x22); u(E0 + j); b.push(0x04, 0x40);                                     // local.tee, if
+    for (const x of own.get(g) || []) cell(x);
+    for (const i of inGroup(g)) next(ffs[i], i);
+    b.push(0x0B);
+  });
+  for (const i of inGroup('*')) next(ffs[i], i);
+  // 2. the clock edge: all flip-flops change together
+  groups.forEach((g, j) => { get(E0 + j); b.push(0x04, 0x40); for (const i of inGroup(g)) { get(T(i)); set(BASE + L(ffs[i].q)); } b.push(0x0B); });
+  for (const i of inGroup('*')) { get(T(i)); set(BASE + L(ffs[i].q)); }
+  // 3. the logic between them settles (again, if an asynchronous reset changed a flip-flop)
+  if (async_.length) loopTop();
+  if (async_.length) for (const x of own.get('*') || []) cell(x);
+  else {
+    // A LUT can only change when a flip-flop somewhere before it was enabled. LUTs with the
+    // same set of enables before them are skipped together when none of these was 1.
+    const from = new Map();                            // net -> set of group numbers, null = may change on every clock
+    const gi = new Map(groups.map((g, j) => [g, j]));
+    for (const x of ffs) from.set(x.q, x.g === '*' ? null : new Set([gi.get(x.g)]));
+    const parts = new Map();
+    for (const x of own.get('*') || []) {
+      let set_ = new Set();
+      for (const n of x.ins) { const f = isConst(n) ? undefined : from.get(n); if (f === null) { set_ = null; break; } if (f) for (const j of f) set_.add(j); }
+      if (set_ && set_.size > 12) set_ = null;
+      from.set(x.out, set_);
+      const key = set_ === null ? '*' : [...set_].sort((p, q) => p - q).join();
+      if (!parts.has(key)) parts.set(key, { set_, cells: [] });
+      parts.get(key).cells.push(x);
+    }
+    // a LUT's set contains the sets of the LUTs before it, so smaller sets come first
+    const list = [...parts.values()].sort((p, q) => (p.set_ ? p.set_.size : 1e9) - (q.set_ ? q.set_.size : 1e9));
+    for (const { set_, cells: cs } of list) {
+      if (set_ && !set_.size) continue;                // fed by inputs only: they do not change during a run
+      if (set_ && cs.length > 1) {
+        [...set_].forEach((j, i) => { get(E0 + j); if (i) b.push(0x72); });
+        b.push(0x04, 0x40); for (const x of cs) cell(x); b.push(0x0B);
+      } else for (const x of cs) cell(x);
+    }
+  }
+  if (async_.length) {
+    k(0); set(2);
+    for (const x of async_) { get(2); rd(x.f.sr_net); rd(x.q); k(x.f.sr_val); b.push(0x73, 0x71, 0x72); set(2); }
+    for (const x of async_) { k(x.f.sr_val); rd(x.q); rd(x.f.sr_net); b.push(0x1B); set(BASE + L(x.q)); }
+    get(2); b.push(0x0D, 0, 0x0B);
+  }
+  // 4. record the pins
+  get(1); get(FIXED); pack(false);
+  b.push(0x36, 2, 0);
+  get(1); k(4); b.push(0x6A); set(1);
+  get(0); k(1); b.push(0x6B, 0x22, 0, 0x0D, 0, 0x0B);                                       // n = n - 1; repeat while n
+  for (let i = 0; i < nNet; i++) { k(0); get(BASE + i); b.push(0x36, 2); u(i * 4); }        // store the state
+  b.push(0x0B);
+
+  // the module around it: one function run(n) and one memory
+  const code = b.splice(0);
+  const vec = (f) => { const keep = b.splice(0); f(); const r = b.splice(0); b.push(...keep); return r; };
+  const nLocal = 3 + nNet + ffs.length + groups.length;
+  const head = vec(() => { u(1); u(nLocal); b.push(0x7F); });
+  const pages = Math.ceil((nNet * 4 + FAST_CHUNK * 4) / 65536);
+  const out = [0, 0x61, 0x73, 0x6D, 1, 0, 0, 0];
+  const section = (id, body) => { out.push(id); const n = vec(() => u(body)); for (const x of n) out.push(x); };
+  const putSection = (id, bytes) => { section(id, bytes.length); for (const x of bytes) out.push(x); };
+  putSection(1, [1, 0x60, 1, 0x7F, 0]);
+  putSection(3, [1, 0]);
+  putSection(5, vec(() => { b.push(1, 0); u(pages); }));
+  putSection(7, [2, 1, 114, 0, 0, 1, 109, 2, 0]);                                            // "r" = function, "m" = memory
+  const size = head.length + code.length, sizeB = vec(() => u(size));
+  section(10, 1 + sizeB.length + size); out.push(1); for (const part of [sizeB, head, code]) for (const x of part) out.push(x);
+  return { bytes: new Uint8Array(out), names, always: (own.get('*') || []).length, groups: groups.length };
+}
+
+class FastEngine {
+  constructor(emu, pins, prog, instance) {
+    this.emu = emu; this.names = prog.names; this.info = prog;
+    this.fn = instance.exports.r;
+    this.nets = new Uint32Array(instance.exports.m.buffer, 0, prog.names.length);
+    this.words = new Uint32Array(instance.exports.m.buffer, prog.names.length * 4, FAST_CHUNK);
+  }
+  static async create(emu, pins) {
+    const prog = fastBuild(emu, pins);
+    const { instance } = await WebAssembly.instantiate(prog.bytes);
+    return new FastEngine(emu, pins, prog, instance);
+  }
+  load()  { const e = this.emu; for (let i = 0; i < this.names.length; i++) this.nets[i] = e.rd(this.names[i]); }
+  store() { const e = this.emu; for (let i = 0; i < this.names.length; i++) e.nets[this.names[i]] = this.nets[i]; e.settle(); }
+  // Run n cycles; words[0..n-1] then hold the pins after each of them.
+  run(n)  { this.fn(n); this.emu.cycle += n; }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  VGA MONITOR  (bottom panel)
+//  Eight pins of the softfpga board: hsync, vsync and two bits each of red, green, blue.
+//  Like a real monitor it only sees these wires: it finds the lines by hsync and the
+//  frames by vsync (both active low), and recognises the mode by the length of a line.
+//    line 200 clocks → 160 x 120, 125 lines: 40 frames per second at 1 MHz
+//    line 800 clocks → 640 x 480, 525 lines: standard VGA timing, 59.5 frames per second at 25 MHz
+// ══════════════════════════════════════════════════════════════
+// left, top: clocks from the start of hsync to the first pixel, lines from vsync to the first line
+const VGA_MODES = { 200: { w: 160, h: 120, left: 16 + 16, top: 2 + 2 }, 800: { w: 640, h: 480, left: 96 + 48, top: 2 + 33 } };
+const vga = { on: false, hs: 0, vs: 0, rgb: [], ph: 1, pv: 1, x: 0, line: 0, len: 0, n: 0, frame: 0, frames: 0, mode: null, img: null, px: null, dirty: false };
+const VGA_COLORS = new Uint32Array(64).map((_, i) => {          // bits: r0 r1 g0 g1 b0 b1, 0-3 → 0-255
+  const v = (k) => ((i >> k) & 3) * 85;
+  return (255 << 24 | v(4) << 16 | v(2) << 8 | v(0)) >>> 0;
+});
+
+function vgaReset() {
+  const ch = (bit) => { const o = emu && emu.ios.find(o => o.kind === 'vga' && o.bit === bit); return o ? o.ch : -1; };
+  vga.hs = ch(0); vga.vs = ch(1); vga.rgb = [2, 3, 4, 5, 6, 7].map(ch);
+  vga.on = vga.hs >= 0 && vga.vs >= 0;
+  vga.map = vga.rgb.map((c, k) => [c, k]).filter(([c]) => c >= 0);
+  vga.shift = vga.rgb.every((c, k) => c >= 0 && c === vga.rgb[0] + k) ? vga.rgb[0] : -1;      // six pins in a row: one shift gives the color
+  vga.ph = vga.pv = 1; vga.x = vga.line = vga.len = vga.n = vga.frame = vga.frames = 0;
+  vga.mode = vga.img = null;
+  vgaRender();
+}
+
+function vgaSetMode(m) {
+  vga.mode = m; vga.img = null;
+  if (!m) return;
+  const cv = document.getElementById('vga-cv'); cv.width = m.w; cv.height = m.h;
+  vga.img = cv.getContext('2d').createImageData(m.w, m.h);
+  vga.px = new Uint32Array(vga.img.data.buffer); vga.px.fill(0xFF000000);
+  vgaFit();
+}
+
+// The monitor looks at the recorded pins, one word per clock.
+function vgaFeed(words, n) {
+  if (!vga.on) return;
+  const { hs, vs, rgb, map, shift } = vga, sync = (1 << hs | 1 << vs) >>> 0;
+  let { ph, pv, x, line } = vga, m = vga.mode, i = 0;
+  while (i < n) {
+    // inside the picture, both syncs 1: paint the rest of this line in one go
+    if (m && vga.frames && ph && pv) {
+      const px = x + 1 - m.left, py = line - m.top;
+      if (px >= 0 && px < m.w && py >= 0 && py < m.h) {
+        const end = Math.min(n, i + m.w - px), out = vga.px, i0 = i;
+        let o = py * m.w + px;
+        if (shift >= 0) for (; i < end; i++) { const w = words[i]; if ((w & sync) >>> 0 !== sync) break; out[o++] = VGA_COLORS[(w >>> shift) & 63]; }
+        else for (; i < end; i++) { const w = words[i]; if ((w & sync) >>> 0 !== sync) break; let c = 0; for (const [ch, k] of map) c |= ((w >>> ch) & 1) << k; out[o++] = VGA_COLORS[c]; }
+        x += i - i0; vga.n += i - i0;
+        if (i >= n) break;
+      }
+    }
+    const w = words[i++], h = (w >>> hs) & 1, v = (w >>> vs) & 1;
+    x++; vga.n++;
+    if (!v && pv) { line = 0; vga.frame = vga.frames++ ? vga.n : 0; vga.n = 0; }         // a new frame
+    if (!h && ph) {                                                                      // a new line
+      if (x === vga.len && (VGA_MODES[x] || null) !== m) { vgaSetMode(VGA_MODES[x] || null); m = vga.mode; }      // two equal lines: that is the mode
+      vga.len = x; x = 0; line++;
+    }
+    ph = h; pv = v;
+  }
+  vga.ph = ph; vga.pv = pv; vga.x = x; vga.line = line; vga.dirty = true;
+}
+
+function vgaFlush() { if (vga.dirty) { vga.dirty = false; vgaRender(); } }
+function vgaRender() {
+  if (bottomMode !== 'vga') return;
+  const cv = document.getElementById('vga-cv'), msg = document.getElementById('vga-msg'), st = document.getElementById('vga-stat');
+  const say = (t) => { cv.style.display = 'none'; msg.style.display = ''; msg.textContent = t; st.textContent = ''; };
+  if (!board.vga) return say('This board has no VGA connector here. Choose the softfpga board.');
+  if (!emu) return say('Nothing on the board yet. Load an example from a VGA group, Synthesize, Place & Route, then press Run.');
+  if (!vga.on) return say('This design does not use the VGA connector. Pins: 19 hsync, 20 vsync, 21-22 red, 23-24 green, 25-26 blue.');
+  if (!vga.img) return say(vga.len > 1 ? `No picture. A line is ${vga.len} clocks long; the monitor knows 200 (160 x 120) and 800 (640 x 480).` : 'No signal yet. Press Run.');
+  if (cv.style.display === 'none') { cv.style.display = ''; msg.style.display = 'none'; vgaFit(); }
+  cv.getContext('2d').putImageData(vga.img, 0, 0);
+  const f = vga.frame ? (running && speed.hz || CLOCK_HZ) / vga.frame : 0;
+  st.textContent = (uart.rx !== null ? 'keyboard → UART RX · ' : '') + `${vga.mode.w} x ${vga.mode.h}` + (!f ? '' : f >= 1 ? ` · ${+f.toFixed(1)} frames/s` : ` · one frame takes ${+(1 / f).toFixed(1)} s`);
+}
+
+// As large as the panel allows, in whole multiples of a pixel where possible.
+function vgaFit() {
+  const box = document.getElementById('vga-box'), cv = document.getElementById('vga-cv'); if (!box || !vga.mode || !box.clientWidth) return;
+  let k = Math.min((box.clientWidth - 16) / vga.mode.w, (box.clientHeight - 16) / vga.mode.h);
+  if (k >= 2) k = Math.floor(k * 2) / 2;
+  cv.style.width = Math.round(vga.mode.w * k) + 'px'; cv.style.height = Math.round(vga.mode.h * k) + 'px';
+}
+function vgaInit() { if (window.ResizeObserver) new ResizeObserver(vgaFit).observe(document.getElementById('vga-box')); }
+
+// ══════════════════════════════════════════════════════════════
+//  UART TERMINAL  (bottom panel)
+//  The other end of the board's serial port, like the serial monitor on a PC.
+//    TX pin  → decoded and printed          (softfpga board 17, iCEBreaker 9)
+//    RX pin  ← what you type in the terminal (softfpga board 18, iCEBreaker 6)
+//  8 data bits, no parity, 1 stop bit. 100 baud at the 1 kHz clock is 10 clocks per bit,
+//  9600 baud at 1 MHz is 104, 115200 baud at 25 MHz is 217.
+// ══════════════════════════════════════════════════════════════
+const uart = {
+  baud: 100, text: '', bad: 0, dirty: false,
+  tx: null, rx: null,                         // nets of the TX and RX pins, null when not used
+  seen1: false, busy: false, t: 0, k: 0, byte: 0,   // receiver (listens to the TX pin)
+  queue: [], sending: null, st: 0,            // transmitter (drives the RX pin)
+};
+const uartBit = () => CLOCK_HZ / uart.baud;        // clocks per bit
+
+function uartReset() {
+  uart.text = ''; uart.bad = 0; uart.seen1 = uart.busy = false; uart.queue = []; uart.sending = null;
+  const tx = emu && emu.ios.find(i => i.kind === 'tx'), rx = emu && emu.inputs.find(i => i.kind === 'rx');
+  uart.tx = tx ? tx.net : null; uart.rx = rx ? rx.net : null;
+  uart.seen1 = !!tx && emu.rd(tx.net) === 1;                     // the level at power-up
+  uartRender();
+}
+
+// Put the right level on RX, with put(level) if it changes. Returns for how many clocks it stays the same.
+function uartDrive(put) {
+  if (uart.rx === null) return Infinity;
+  if (uart.sending === null && uart.queue.length) { uart.sending = uart.queue.shift(); uart.st = 0; }
+  let level = 1, left = Infinity;
+  if (uart.sending !== null) {
+    const P = uartBit(), k = Math.floor(uart.st / P);           // 0 = start bit, 1-8 = data (LSB first), 9 = stop, 10 = gap
+    level = k === 0 ? 0 : k <= 8 ? (uart.sending >> (k - 1)) & 1 : 1;
+    left = Math.max(1, Math.ceil((k + 1) * P) - uart.st);
+  }
+  if (emu.rd(uart.rx) !== level) { swState[uart.rx] = level; put(level); }
+  return left;
+}
+function uartSent(n) { if (uart.sending !== null && (uart.st += n) >= 11 * uartBit()) uart.sending = null; }
+
+// One clock cycle: put the next bit on RX, run the clock, look at TX.
+function boardTick() {
+  uartDrive((v) => emu.setNet(uart.rx, v));
+  emu.tick();
+  uartSent(1);
+  if (uart.tx !== null) uartListen(emu.rd(uart.tx));
+}
+
+function uartListen(v) {
+  if (!uart.busy) {
+    if (v) uart.seen1 = true;                                    // the line must have been idle (1) before a start bit counts
+    else if (uart.seen1) { uart.busy = true; uart.t = 0; uart.k = 0; uart.byte = 0; }
+    return;
+  }
+  uart.t++;
+  if (uart.t < Math.floor((uart.k + 0.5) * uartBit())) return;   // sample in the middle of every bit
+  const k = uart.k++;
+  if (k === 0) { if (v) uart.busy = false; }                     // too short for a start bit
+  else if (k <= 8) uart.byte |= v << (k - 1);
+  else {
+    uart.busy = false; uart.seen1 = !!v;
+    if (v) uartPrint(uart.byte); else { uart.bad++; uartPrint(-1); }
+  }
+}
+
+// The same for n recorded clocks at once: only the clocks that matter are looked at.
+function uartScan(w, n, bit) {
+  const P = uartBit(), idle = Math.max(1, P >> 5);               // looking for a start bit: 32 times per bit is enough
+  for (let i = 0; i < n;) {
+    if (!uart.busy) { uartListen((w[i] >>> bit) & 1); i += idle; continue; }
+    const skip = Math.max(1, Math.floor((uart.k + 0.5) * P) - uart.t) - 1;      // to the middle of the next bit
+    if (i + skip >= n) { uart.t += n - i; return; }
+    i += skip; uart.t += skip;
+    uartListen((w[i] >>> bit) & 1); i++;
+  }
+}
+
+function uartPrint(b) {
+  if (b === 13) return;                                          // \r\n and \n both make one new line
+  if (b === 8 || b === 127) uart.text = uart.text.slice(0, -1);
+  else if (b === 10) uart.text += '\n';
+  else if (b < 0) uart.text += '\uFFFD';
+  else uart.text += b >= 32 && b < 127 ? String.fromCharCode(b) : `<${b.toString(16).toUpperCase().padStart(2, '0')}>`;
+  if (uart.text.length > 20000) uart.text = uart.text.slice(-15000);
+  uart.dirty = true;
+}
+function uartFlush() { if (uart.dirty) { uart.dirty = false; uartRender(); } }
+
+function uartRender() {
+  if (bottomMode !== 'uart') return;
+  const out = document.getElementById('uart-out'), st = document.getElementById('uart-stat'); if (!out) return;
+  const pins = board.uart;
+  if (!emu || (uart.tx === null && uart.rx === null)) {
+    out.className = 'uart-out off';
+    out.textContent = !emu ? 'Nothing on the board yet. Synthesize and Place & Route a design, then press Run.'
+      : `This design does not use the serial port. Put its serial output on pin ${pins.tx} (TX), and its serial input on pin ${pins.rx} (RX).`;
+    st.textContent = '';
+    return;
+  }
+  out.className = 'uart-out';
+  const stick = out.scrollTop + out.clientHeight >= out.scrollHeight - 30;
+  out.textContent = uart.text;
+  const cur = document.createElement('span'); cur.className = 'uart-cur'; cur.textContent = ' '; out.appendChild(cur);
+  if (stick) out.scrollTop = out.scrollHeight;
+  st.textContent = uart.bad ? `${uart.bad} bad stop bit${uart.bad === 1 ? '' : 's'}: does the design send at ${uart.baud} baud?`
+    : uart.rx !== null ? 'click and type to send' : '';
+}
+
+window.uartSetBaud = function(b) { uart.baud = Number(b); uart.bad = 0; uart.busy = false; uart.sending = null; uartRender(); }
+
+// The baud rates that suit the board clock.
+function uartBauds() {
+  const list = CLOCK_HZ > 1000 ? [9600, 19200, 38400, 57600, 115200] : [50, 100, 200, 250];
+  uart.baud = CLOCK_HZ > 1e6 ? 115200 : CLOCK_HZ > 1000 ? 9600 : 100;
+  document.getElementById('uart-baud').innerHTML = list.map(b => `<option${b === uart.baud ? ' selected' : ''}>${b}</option>`).join('');
+}
+
+// A key goes to the RX pin as the bytes a serial terminal sends: the arrows are ESC [ A, B, C, D.
+const UART_KEYS = { Enter: [10], Backspace: [8], Escape: [27], ArrowUp: [27, 91, 65], ArrowDown: [27, 91, 66], ArrowRight: [27, 91, 67], ArrowLeft: [27, 91, 68] };
+function uartKey(e) {
+  if (!emu || uart.rx === null || !running || e.ctrlKey || e.metaKey || (e.altKey && e.key.length !== 1)) return;
+  const c = UART_KEYS[e.key] || (e.key.length === 1 && e.key.charCodeAt(0) < 127 ? [e.key.charCodeAt(0)] : null);
+  if (!c) return;
+  e.preventDefault();
+  if (uart.queue.length < 200) uart.queue.push(...c);
+}
+
+function uartInit() {
+  uartBauds();
+  const out = document.getElementById('uart-out'); if (!out) return;
+  out.addEventListener('keydown', uartKey);
+  // While the VGA tab is open the keyboard belongs to the design too, except in the editor and on form fields.
+  document.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (bottomMode !== 'vga' || e.defaultPrevented || !t || !t.closest || t.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (t.closest('button') && (e.key === 'Enter' || e.key === ' ')) return;      // these press the button
+    uartKey(e);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
 //  SCHEMATIC  (bottom panel, next to the Logic analyzer)
 //  The synthesized circuit, drawn the way VeriSim draws it:
 //    Gates  AND / OR / NOT gates and flip-flops
 //    RTL    word-level blocks (adders, muxes, registers), hierarchy kept
-//    Chip   the chip's own cells, the netlist that Synthesize made and the board runs
-//           (iCE40: SB_LUT4, SB_DFF…; Tang Nano 9K: LUT1-4, ALU, MUX2_LUT5…, DFF…)
 //  Yosys produces the netlist; netlistsvg + ELK lay it out.
 //  scroll = zoom · drag = pan · double-click = fit
 // ══════════════════════════════════════════════════════════════
@@ -2986,22 +3216,19 @@ const SYN_VIEW = {
 const syn = {
   mode: 'gates',
   src: null,                        // the Verilog of the last successful synthesis
-  cache: { gates: null, rtl: null, chip: null },// drawing per mode: { svg, stat } or { error }
-  chip: null,                       // { json, name }: the netlist of the last synthesis, and its chip
+  cache: { gates: null, rtl: null },// drawing per mode: { svg, stat } or { error }
   busy: false,
   svg: null, z: 1, px: 0, py: 0,    // pan / zoom state
 };
 
 // Called by Synthesize: a new source (or null when there is none).
-function synSetSource(src, chip) {
-  if (!src && buf.netlist) setNetlist('');
+function synSetSource(src) {
   syn.src = src || null;
-  syn.chip = src && chip ? chip : null;
-  syn.cache = { gates: null, rtl: null, chip: null };
+  syn.cache = { gates: null, rtl: null };
   if (bottomMode === 'syn') synRender();
 }
 window.synSetMode = function(m) {
-  syn.mode = m === 'rtl' || m === 'chip' ? m : 'gates';
+  syn.mode = m === 'rtl' ? 'rtl' : 'gates';
   synRender();
 }
 
@@ -3034,46 +3261,14 @@ function synShow(res) {
 
 async function synRender() {
   if (bottomMode !== 'syn') return;
-  for (const [id, m] of [['syn-gates', 'gates'], ['syn-rtl', 'rtl'], ['syn-chip', 'chip']]) { const b = document.getElementById(id); if (b) b.classList.toggle('on', m === syn.mode); }
+  for (const [id, m] of [['syn-gates', 'gates'], ['syn-rtl', 'rtl']]) { const b = document.getElementById(id); if (b) b.classList.toggle('on', m === syn.mode); }
   if (!syn.src) {
-    synEmpty('Press <b>⚡ Synthesize</b> to see the circuit of your design here: as gates, as RTL blocks, or as the cells of the chip.');
+    synEmpty('Press <b>⚡ Synthesize</b> to see the circuit of your design here, as gates or as RTL blocks.');
     synStat('');
     return;
   }
   const mode = syn.mode, src = syn.src;
   if (syn.cache[mode]) { synShow(syn.cache[mode]); return; }
-  if (mode === 'chip') {
-    if (!syn.chip) { synEmpty(`Press <b>⚡ Synthesize</b> to see the cells of the ${synEsc(board.chip)} that your design is made of.`); synStat(''); return; }
-    if (syn.busy) return;
-    syn.busy = true;
-    synStat('drawing…');
-    let res;
-    try {
-      if (typeof ELK === 'undefined') await loadScript('elk.bundled.js');
-      if (typeof netlistsvg === 'undefined') await loadScript('netlistsvg.bundle.js');
-      // only the design's own module: the cell library comes along in the JSON as blackboxes
-      const mods = syn.chip.json.modules || {};
-      const isTop = (m) => m.attributes && parseInt(String(m.attributes.top || '0'), 2) === 1;
-      const top = Object.entries(mods).find(([, m]) => isTop(m)) || Object.entries(mods)[0];
-      const mod = JSON.parse(JSON.stringify(top[1]));
-      // short cell names (ALU_3, LUT4_7) in place of Yosys' generated ones, so the labels stay readable
-      const cells = {}, named = {};
-      for (const c of Object.values(mod.cells || {})) {
-        const t = String(c.type || ''); if (/scopeinfo/i.test(t)) continue;
-        cells[t] = (cells[t] || 0) + 1;
-        named[`${t}_${cells[t]}`] = c;
-      }
-      mod.cells = named;
-      const one = { modules: { [top[0]]: mod } };
-      const summary = Object.entries(cells).sort().map(([k, v]) => v + '×' + k).join('  ');
-      const svg = await netlistsvg.render(netlistsvg.digitalSkin, one);
-      res = { svg, stat: `Chip (${syn.chip.name})` + (summary ? '  ·  ' + summary : '  ·  wires only') };
-    } catch (e) { res = { error: (e && e.message) || String(e) }; }
-    syn.busy = false;
-    if (syn.src === src) syn.cache.chip = res;
-    synRender();
-    return;
-  }
   if (syn.busy) return;                                      // the running job re-checks when it ends
   syn.busy = true;
   synStat('drawing…');
@@ -3163,7 +3358,7 @@ function initBottomMax() {
 window.synOpenWindow = function() {
   const res = syn.src && syn.cache[syn.mode];
   if (!res || !res.svg) { log('No schematic to open yet — press ⚡ Synthesize first.', 'warn'); return; }
-  const title = `${fnBuf.verilog} — ${syn.mode === 'gates' ? 'Gates' : syn.mode === 'rtl' ? 'RTL' : 'Chip'} — softfpga`;
+  const title = `${fnBuf.verilog} — ${syn.mode === 'gates' ? 'Gates' : 'RTL'} — softfpga`;
   const page = `<!doctype html><html><head><meta charset="utf-8"><title>${synEsc(title)}</title>
 <style>html,body{margin:0;height:100%;background:#fff;font-family:system-ui,sans-serif}
 #bar{position:fixed;left:0;right:0;top:0;padding:6px 12px;font-size:12px;color:#555;background:#f3f4f6;border-bottom:1px solid #d5d8de;z-index:2}
@@ -3199,13 +3394,13 @@ function renderNets() {
 
 function updateStats() {
   const nl = emu || synthNl;
-  const nL = nl ? lutCount(nl) : 0, nF = nl ? (nl.ffs||[]).length : 0;
-  const u = nL/board.lutMax*100;
+  const nL = nl ? (nl.luts||[]).length : 0, nF = nl ? (nl.ffs||[]).length : 0;
+  const u = nL/5280*100;
   const set=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
   set('st-luts',nL); set('st-ffs',nF); set('st-util',u.toFixed(1)+'%');
   set('sb-luts',nL); set('sb-ffs',nF); set('sb-util',u.toFixed(1)+'%');
   set('info-luts',nL); set('info-ffs',nF);
-  set('util-pct',`${nL} / ${board.lutMax}`);
+  set('util-pct',`${nL} / 5280`);
   const fill=document.getElementById('util-fill');
   if(fill){ fill.style.width=u+'%'; fill.className='util-fill'+(u>80?' danger':u>50?' warn':''); }
 }
@@ -3260,14 +3455,16 @@ function buildExTabs() {
     if (!groups.includes(g)) groups.push(g);
   }
   { const t=document.createElement('div'); t.className='ex-board'; t.textContent='Examples for ' + board.name; el.appendChild(t); }
+  const cols=document.createElement('div'); cols.className='ex-cols'; el.appendChild(cols);
   for (const g of EXAMPLE_GROUP_ORDER.filter(x => groups.includes(x)).concat(groups.filter(x => !EXAMPLE_GROUP_ORDER.includes(x)))) {
-    const h=document.createElement('div'); h.className='ex-group'; h.textContent=g; el.appendChild(h);
+    const h=document.createElement('div'); h.className='ex-group'; h.textContent=g;
+    const sec=document.createElement('div'); sec.className='ex-sec'; sec.appendChild(h); cols.appendChild(sec);
     for (const k of mine) {
       if ((VERILOG_EXAMPLES[k].group || 'Examples') !== g) continue;
       const b=document.createElement('button');
       b.textContent=k;
       b.onclick=()=>{ loadExample(k); el.classList.remove('open'); };
-      el.appendChild(b);
+      sec.appendChild(b);
     }
   }
 }
@@ -3295,6 +3492,7 @@ function loadExample(name) {
   // An example is a fresh design: two files, name.v and name.cst.
   // Nothing is on the board until you synthesize and place it.
   detachEmu();
+  setClock(ex.clock || 1000);              // examples are written for one clock
   laForgetPins();
   synSetSource(null);
   synthNl = null;
@@ -3303,7 +3501,7 @@ function loadExample(name) {
   buf   = { verilog: ex.v, cst: ex.cst || board.cstDefault };
   fnBuf = { verilog: name + '.v', cst: ex.cst ? name + '.cst' : board.cstName };
   mode = 'verilog';
-  const ed = document.getElementById('editor'); if (ed) ed.value = ex.v;
+  const ed = editorBox(); if (ed) ed.value = ex.v;
   renderTabs();
   updateLineNums();
   setNext('synth');
@@ -3312,16 +3510,20 @@ function loadExample(name) {
 
 window.onEdit = function() {
   updateLineNums();
-  if (mode === 'verilog' && buf.netlist) setNetlist('');    // the netlist no longer matches the design
   if (mode === 'verilog') setNext('synth');
   else if (synthNl) setNext('pnr');
 }
 
 function updateLineNums() {
+  if (cmEditor) return;                                // CodeMirror draws its own
   const lines=document.getElementById('editor').value.split('\n').length;
-  const el=document.getElementById('lnums'); el.innerHTML='';
-  for(let i=1;i<=lines;i++){ const d=document.createElement('div'); d.className='line-num'; d.textContent=i; el.appendChild(d); }
+  let t=''; for(let i=1;i<=lines;i++) t+=i+'\n';
+  document.getElementById('lnums').textContent=t;      // one text block, so its lines are exactly as high as the editor's
+  syncLineNums();
 }
+// The line numbers scroll with the text.
+function syncLineNums() { document.getElementById('lnums').scrollTop = document.getElementById('editor').scrollTop; }
+document.getElementById('editor').addEventListener('scroll', syncLineNums);
 
 // ══════════════════════════════════════════════════════════════
 //  FILE OPEN / SAVE  (local disk, fully client-side)
@@ -3338,7 +3540,7 @@ window.newFile = function() {
   buf   = { verilog: '', cst: board.cstDefault };
   fnBuf = { verilog: 'untitled.v', cst: board.cstName };
   mode = 'verilog';
-  const ed = document.getElementById('editor'); if (ed) ed.value = '';
+  const ed = editorBox(); if (ed) ed.value = '';
   renderTabs(); updateLineNums(); setNext('synth');
   log(`New design: untitled.v and ${board.cstName}`, 'dim');
 }
@@ -3355,7 +3557,7 @@ window.openFile = function() {
     const done = () => {
       if (--pending) return;
       if (last) mode = last;
-      const ed = document.getElementById('editor'); if (ed) ed.value = buf[mode];
+      const ed = editorBox(); if (ed) ed.value = buf[mode];
       renderTabs(); updateLineNums();
       setNext(synthNl ? 'pnr' : 'synth');
     };
@@ -3382,7 +3584,7 @@ window.openFile = function() {
 window.saveFile = async function() {
   syncBuf();
   const text = buf[mode];
-  const wantExt = mode === 'cst' ? board.cstExt : mode === 'netlist' ? ((fnBuf.netlist || '').match(/\.[^.]+$/) || ['.v'])[0] : '.v';
+  const wantExt = mode === 'cst' ? board.cstExt : '.v';
   let name = (fnBuf[mode] || '').trim() || 'untitled';
   if (!new RegExp(wantExt.replace('.','\\.')+'$','i').test(name)) {
     name = name.replace(/\.[^.]*$/, '') + wantExt;
@@ -3394,7 +3596,7 @@ window.saveFile = async function() {
     try {
       const handle = await window.showSaveFilePicker({
         suggestedName: name,
-        types: [{ description: mode === 'cst' ? 'Constraints file' : mode === 'netlist' ? 'Netlist' : 'Verilog source', accept: { 'text/plain': [wantExt] } }]
+        types: [{ description: mode === 'cst' ? 'Constraints file' : 'Verilog source', accept: { 'text/plain': [wantExt] } }]
       });
       const w = await handle.createWritable();
       await w.write(text);
@@ -3434,6 +3636,9 @@ window.showHelp = function() {
 // ══════════════════════════════════════════════════════════════
 //  BOOT
 // ══════════════════════════════════════════════════════════════
+editorInit();
+uartInit();
+vgaInit();
 buildExTabs();
 setMode('verilog');
 setNext('synth');

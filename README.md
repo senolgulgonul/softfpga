@@ -1,6 +1,6 @@
-# softfpga — iCE40 and Gowin FPGA Emulator
+# softfpga — iCE40 FPGA Emulator
 
-> A browser-based emulator for iCE40 and Gowin FPGAs. Write Verilog, synthesize with Yosys,
+> A browser-based emulator for iCE40 FPGAs. Write Verilog, synthesize with Yosys,
 > assign pins, and watch it run on a virtual board — no install, no server, no toolchain.
 
 **Live demo:** <https://senolgulgonul.github.io/softfpga/>
@@ -30,7 +30,13 @@ Every peripheral sits on a numbered pin.
 | ------ | ------------------------------------------- | --------- |
 | 0 – 7  | switches `sw0` … `sw7`                      | input     |
 | 8 – 15 | LEDs `led0` … `led7` **and** the 7-segment display | output |
-| 16     | clock, 1 kHz                                | input     |
+| 16     | clock, 1 kHz, 1 MHz or 25 MHz               | input     |
+| 17     | UART TX, to the terminal                    | output    |
+| 18     | UART RX, from the terminal                  | input     |
+| 19, 20 | VGA hsync, vsync                            | output    |
+| 21, 22 | VGA red, bit 0 and bit 1                    | output    |
+| 23, 24 | VGA green, bit 0 and bit 1                  | output    |
+| 25, 26 | VGA blue, bit 0 and bit 1                   | output    |
 
 Pins 8–15 each drive one LED and one segment of the single 7-segment digit:
 
@@ -39,10 +45,16 @@ Pins 8–15 each drive one LED and one segment of the single 7-segment digit:
 | LED     | led0 | led1 | led2 | led3 | led4 | led5 | led6 | led7 |
 | Segment | a | b | c | d | e | f | g | dp |
 
-The clock is fixed at 1 kHz, like the oscillator soldered on a real board; there is
-no speed selector. That is far too fast to see, so a design that should be visible
-divides it with a counter, exactly as on a real board, only with smaller numbers:
-1000 clocks are one second. The examples do this with one constant, `CLK_HZ`.
+The board clock is 1 kHz. That is far too fast to see, so a design that should be
+visible divides it with a counter, exactly as on a real board, only with smaller
+numbers: 1000 clocks are one second. The examples do this with one constant, `CLK_HZ`.
+
+The **Clock** menu in the toolbar changes the oscillator to **1 MHz** or **25 MHz**. The
+design then starts again from power-up, and its `CLK_HZ` has to match (see `blink_1mhz`).
+The status line shows the speed really reached. It depends on the size of the design
+and on the computer: designs of a few dozen LUTs can reach 25 MHz, a processor of 2500
+LUTs stays near or below 1 MHz. A design that cannot keep up runs in slow motion, but
+every clock is still computed.
 
 While the design runs, an LED whose pin switches faster than the eye can follow is
 drawn dimmer, according to the share of the time the pin is 1.
@@ -63,6 +75,7 @@ The virtual iCEBreaker is the board as used in the beginners' workshops:
 | Where | What | Pins |
 | ----- | ---- | ---- |
 | main board | clock `CLK` | 35 |
+| main board | UART `TX`, `RX`, connected to the UART tab | 9, 6 |
 | main board | user button `BTN_N` (0 while pressed) | 10 |
 | main board | red LED `LEDR_N`, green LED `LEDG_N` (lit at 0) | 11, 37 |
 | PMOD 2, the snap-off section | `LED1` … `LED5` (lit at 1) | 26 27 25 23 21 |
@@ -81,56 +94,16 @@ The virtual iCEBreaker is the board as used in the beginners' workshops:
 - **Two digits.** The two digits of the 7-segment Pmod share the segment pins; the
   design shows them in turn and selects the digit with pin 44. While the design runs
   both digits are visible, as on the real display.
-- **Clock.** softfpga runs `CLK` at 1 kHz; the real board has 12 MHz. The clocked
+- **Clock.** softfpga runs `CLK` at 1 kHz, 1 MHz or 25 MHz; the real board has 12 MHz. The clocked
   examples use one constant, `CLK_HZ`, so that only that number changes.
 - **Same files on the real board.** The Verilog and the pin file are what the real
   board's tools read. To build a bitstream and load it, use the open-source iCE40
   flow (Yosys, nextpnr, IceStorm) or Lattice Radiant.
 
-Not drawn, but named in the pin file and visible in the logic analyzer: the UART
-pins and the RGB LED. Pin numbers and polarities are taken from the board's
+Not drawn, but named in the pin file and visible in the logic analyzer: the RGB
+LED. Pin numbers and polarities are taken from the board's
 `icebreaker.pcf` and from the iCEBreaker and WTFpga example designs; softfpga was
 not checked against a physical board.
-
----
-
-## A real board: Tang Nano 9K
-
-The [Tang Nano 9K](https://wiki.sipeed.com/hardware/en/tang/Tang-Nano-9K/Nano-9K.html)
-from Sipeed carries a Gowin GW1NR-9C (8640 LUTs, 6480 flip-flops). With it selected,
-softfpga synthesizes for that chip: Yosys' `synth_gowin` maps the design onto Gowin's
-own cells, the same LUTs, ALU carry chains and flip-flops that Gowin's synthesis
-uses, and the emulator runs that netlist.
-
-| What | Pins |
-| ---- | ---- |
-| clock (27 MHz crystal on the board, 1 kHz here) | 52 |
-| `LED0` … `LED5` (lit at 0) | 10 11 13 14 15 16 |
-| button `S1` (0 while pressed) | 4 |
-| button `S2` (0 while pressed) | 3 |
-| USB serial TX, RX (not drawn) | 17, 18 |
-| the two 24-pin headers (not drawn) | 25–42, 48, 49, 51, 53–57, 63, 68–86 |
-
-- **Pin file as in Gowin IDE.** Constraints are written the Gowin way,
-  `IO_LOC "led[0]" 10;`, and `IO_PORT` lines are accepted. A new design starts
-  from `tangnano9k.cst`, which lists every pin commented out; the examples bring
-  their own `.cst`. The same `.v` and `.cst` open in Gowin IDE.
-- **Active low.** Both the LEDs and the buttons are active low, as on the board:
-  an LED lights at 0, a button reads 0 while pressed.
-- **Clock.** softfpga runs the clock at 1 kHz; the board has 27 MHz. The clocked
-  examples use one constant, `CLK_HZ`, so that only that number changes.
-- **All the user pins.** Every IO pin of the two headers, of the USB serial and of
-  the SPI flash can be given to a port. They are not drawn on the board; the logic
-  analyzer shows them. An input on such a pin reads 1, as its pull-up would hold it.
-- **Uninitialized registers.** Gowin flip-flops with a set or preset start at 1
-  unless the Verilog gives an initial value; softfpga follows the cell library.
-
-Pin numbers come from Sipeed's schematic and from the constraint files of Sipeed's
-`TangNano-9K-example` repository. S1 is pin 4 and S2 is pin 3: these are the switches
-S1 and S2 in Sipeed's schematic since revision 6202 ("Fixed the silkscreen of S1 and
-S2"). The schematic's net names, `PIN3_IOT2A_BUTTON_S1` and `PIN4_IOL5A_JTAG_SEL_S2`,
-still carry the old labels, and boards made before that revision may print S1 and S2
-the other way round; the pin numbers are what count in the `.cst`.
 
 ---
 
@@ -143,14 +116,8 @@ A design is two files, shown as tabs above the editor:
 | `switches.v`   | the Verilog design; the top module can have any name  |
 | `switches.cst` | the constraints: which port goes to which board pin   |
 
-Click a tab to edit that file; double-click it to rename the file.
-
-After **Synthesize** a third, read-only tab shows the **netlist**: the synthesized
-circuit as a Verilog file of the chip's cells, one instance per LUT, ALU or
-flip-flop, with their settings as `defparam` lines. On the Tang Nano 9K it is
-`name.vg`, in the form Gowin EDA writes its own netlist, so the two can be put side
-by side; on the iCE40 boards it is `name_netlist.v`. **Save** downloads it. The tab
-goes away when the design changes, until the next Synthesize.
+Click a tab to edit that file; double-click it to rename the file. The editor has line
+numbers, syntax colors, undo for each file and search (Ctrl+F).
 
 ## Constraints (.cst)
 
@@ -191,7 +158,7 @@ A clock on a switch pin works: each flip of the switch is a clock edge.
 
 The toolbar follows the order of the work:
 
-**Examples · New · Open · Save │ Synthesize · Place & Route · Run ··· Help**
+**Examples · New · Open · Save │ Synthesize · Place & Route · Run · Clock ··· Help**
 
 1. Pick a design from **Examples**, or press **New** and write your own. **Open**
    takes a `.v` file, a `.cst` file, or both at once.
@@ -200,15 +167,15 @@ The toolbar follows the order of the work:
    synthesis is immediate. The console then lists the ports that need a pin.
 3. Open the `.cst` tab and give every port a pin. (Examples come with theirs.)
 4. Press **📍 Place & Route**. The console prints the pin report or the errors.
-5. Press **▶ Run** to start the 1 kHz clock; press it again to pause.
+5. Press **▶ Run** to start the clock; press it again to pause.
    Place & Route again to start from power-up.
 6. Click the switches on the board. Combinational logic reacts at once, without a clock.
 
 The blue button is always the next step: Synthesize, then Place & Route, then
 Run. Editing a file moves it back to the step that has to be redone.
 
-**Save** writes the file of the open tab. The bottom panel has three tabs:
-**Console**, **Logic analyzer** and **Schematic**.
+**Save** writes the file of the open tab. The bottom panel has five tabs:
+**Console**, **Logic analyzer**, **UART**, **VGA** and **Schematic**.
 
 ---
 
@@ -239,9 +206,56 @@ waveforms against time.
 - **Size.** Drag the bar between the editor and the bottom panel up or down to
   give the waveforms more room; each tab keeps its own height, and a double-click
   on the bar restores the default. With more pins than fit, the plot scrolls.
-- The recording is bounded: it keeps the last minute (60,000 cycles, about 0.5 MB)
-  and drops older samples. Place & Route starts a new recording. If an error is reported while the analyzer
+- The recording is bounded: it keeps the last minute at 1 kHz, the last second
+  at 1 MHz or the last 0.1 s at 25 MHz, and drops older samples. Place & Route starts a new recording. If an error is reported while the analyzer
   is open, the panel switches back to the Console.
+
+---
+
+## UART
+
+The **UART** tab is a serial terminal wired to two pins of the board, like the serial
+monitor on a PC. What the design sends on **TX** is printed; what you type in the
+terminal goes to the design on **RX**.
+
+| Board          | TX (design sends) | RX (design receives) |
+| -------------- | ----------------- | -------------------- |
+| softfpga board | 17                | 18                   |
+| iCEBreaker     | 9                 | 6                    |
+
+- **Format.** 8 data bits, no parity, 1 stop bit; an idle line is 1. The default is
+  100 baud, which is 10 cycles of the 1 kHz clock per bit. 50, 200 and 250 baud can be
+  chosen; the design must use the same rate. At the 1 MHz clock the rates are 9600
+  (104 cycles per bit), 19200, 38400, 57600 and 115200; at 25 MHz the default is 115200
+  (217 cycles per bit).
+- **Typing.** Press Run, click in the terminal and type. Enter sends a line feed (10). The arrow keys send
+  three bytes, `ESC [ A` to `ESC [ D`, as serial terminals do. While the VGA tab is open,
+  the keyboard goes to RX as well, so a game can be played with it.
+- **Wrong baud rate.** The terminal prints what it decodes, as a real one does, and
+  counts the letters whose stop bit is not 1. A byte that is not a printable letter is
+  shown in hex, for example `<07>`; a carriage return is ignored.
+- TX and RX are also in the logic analyzer, where the start bit, the data bits and the
+  stop bit can be seen one by one.
+
+---
+
+## VGA
+
+The **VGA** tab is a monitor on the VGA connector of the softfpga board (pins 19-26).
+Like a real monitor it sees only the wires: it finds the lines by hsync and the frames
+by vsync, both active low, and paints one pixel per clock in 64 colors.
+
+| Mode      | Clocks per line: visible, front, sync, back | Lines per frame         | Clock and rate          |
+| --------- | ------------------------------------------- | ----------------------- | ----------------------- |
+| 160 x 120 | 160 + 8 + 16 + 16 = 200                     | 120 + 1 + 2 + 2 = 125   | 1 MHz, 40 frames/s      |
+| 640 x 480 | 640 + 16 + 96 + 48 = 800                    | 480 + 10 + 2 + 33 = 525 | 25 MHz, 59.5 frames/s   |
+
+160 x 120 is a mode made for the 1 MHz clock; a real monitor does not have it. 640 x 480
+is the standard VGA timing (nominally 25.175 MHz), the same as on a real board. A design
+that does not reach 25 MHz shows fewer frames per second; the tab gives the real rate. At 1 kHz a 160 x 120 frame takes 25
+seconds, slow enough to watch the lines being drawn. The mode is recognised by the
+length of a line; with any other length the tab shows the length it measured.
+The colors must be 0 outside the visible part.
 
 ---
 
@@ -253,10 +267,6 @@ your design, the same way VeriSim does:
 - **Gates** — AND, OR and NOT gates and flip-flops.
 - **RTL** — word-level blocks (adders, comparators, multiplexers, registers), with
   the module hierarchy kept.
-- **Chip** — the chip's own cells: the netlist Synthesize made and the board runs.
-  On the iCE40 boards `SB_LUT4`, `SB_CARRY` and `SB_DFF…`; on the Tang Nano 9K
-  `LUT1`–`LUT4`, `ALU` carry chains, `MUX2_LUT5`… and `DFF…`, the cells Gowin EDA
-  uses too. Cells get short names (`ALU_3`, `LUT4_7`) so the drawing stays readable.
 
 Scroll zooms, drag pans, double-click fits the drawing into the panel. For a larger
 workspace, **⤢ Enlarge** (top right of the bottom panel) makes the panel fill the
@@ -266,8 +276,8 @@ its own browser tab, with the same zoom and pan, from where it can be saved or p
 is made after each successful Synthesize; the bar shows how many cells of each
 kind the circuit has. softfpga and VeriSim use the same Yosys release, the same
 scripts and the same drawing libraries, so the same design gives the same
-schematic in both. Gates and RTL are readable views of the same logic; Chip is the
-netlist the emulator runs.
+schematic in both. The emulator itself still runs the design on iCE40 LUT4s and
+flip-flops; the schematic is a readable view of the same logic.
 
 ---
 
@@ -302,6 +312,32 @@ The Examples menu is grouped, and each example is two files (`name.v`, `name.cst
 | sevenseg  | Hex to 7-segment decoder: switches select the digit              |
 | digits    | Clock divider + counter: one digit per second                    |
 
+**UART** (open the UART tab)
+
+| Example   | Demonstrates                                                     |
+| --------- | ---------------------------------------------------------------- |
+| uart_tx   | A transmitter: prints "Merhaba" in the terminal                  |
+| uart_rx   | A receiver: the ASCII code of the typed letter on the LEDs       |
+| uart_echo | Receiver + transmitter: typed letters come back as capitals      |
+
+**1 MHz clock** (these examples set the clock to 1 MHz)
+
+| Example    | Demonstrates                                                    |
+| ---------- | --------------------------------------------------------------- |
+| blink_1mhz | The same blink, divided from 1 MHz with a 19-bit counter        |
+| echo_9600  | uart_echo at 9600 baud                                          |
+
+**VGA 160x120** (1 MHz clock; open the VGA tab)
+
+| Example  | Demonstrates                                                      |
+| -------- | ----------------------------------------------------------------- |
+| vga_bars | Sync generator, color bars and a gray scale                       |
+| vga_ball | A bouncing ball; switches change the background and stop the ball |
+| vga_pong | Pong for one player: the keyboard (a and z, or the arrows) moves the paddle over UART RX; LEDs count misses |
+
+**VGA 640x480** (25 MHz clock): the same three designs with the standard timing,
+`vga640_bars`, `vga640_ball` and `vga640_pong` (UART at 115200 baud).
+
 With the iCEBreaker selected, the menu lists its examples instead:
 
 | Example         | Demonstrates                                                |
@@ -312,15 +348,8 @@ With the iCEBreaker selected, the menu lists its examples instead:
 | led_counter     | Clock divider, a 5-bit counter on the LEDs, a button counter |
 | two_digits      | Seconds 00–99 on the two multiplexed digits                 |
 | dip_hex         | The DIP switch as a two-digit hex number                    |
-
-With the Tang Nano 9K selected:
-
-| Example      | Demonstrates                                                     |
-| ------------ | ---------------------------------------------------------------- |
-| two_buttons  | S1 and S2 on the LEDs; active-low inputs and outputs, gates      |
-| blink_1s     | Clock divider with `CLK_HZ`: LED0 on for half a second, off for half |
-| running_led  | A lit LED runs along the six; S2 is an asynchronous reset        |
-| binary_count | A 6-bit counter, four steps a second; S1 stops it, S2 clears it  |
+| uart_merhaba    | A UART transmitter: prints "Merhaba" in the terminal        |
+| uart_capitals   | UART in and out: typed letters come back as capitals        |
 
 ---
 
@@ -332,12 +361,8 @@ Verilog source
   ▼  Yosys WASM  (@yowasp/yosys 0.66.1164, runs in the browser; same call as VeriSim)
   │  read_verilog design.v; synth_ice40 -nocarry -nobram -flatten; write_json
   │
-  │  (Tang Nano 9K: synth_gowin -nobram -nolutram -nodsp -noiopads)
-  │
   ▼  yosysJsonToNetlist()
   │  maps SB_LUT4, SB_CARRY and the SB_DFF family; lists the top-level ports
-  │  Gowin: LUT1-LUT4, MUX2_LUT5-8 and ALU become truth tables; the DFF family
-  │  becomes flip-flops
   │
   ▼  placeAndRoute()
   │  reads the .cst file, checks it, connects each port to its board pin
@@ -364,11 +389,15 @@ synchronous set/reset (`SB_DFFSR`, `SB_DFFSS`), asynchronous set/reset
 (`SB_DFFN*`). Each flip-flop samples on an edge of its own clock net, so clocks
 made by other flip-flops (dividers, ripple counters) work.
 
-Gowin cells follow Yosys' Gowin library (`techlibs/gowin/cells_sim.v`). An `ALU` is
-two 4-input tables, `SUM` and `COUT`, built from its `ALU_MODE`; a `MUX2_LUT5` …
-`MUX2_LUT8` is a 3-input table. They are counted as ALUs and muxes, not as LUTs.
-Two details differ from iCE40: in `DFFRE` / `DFFSE` the synchronous reset or set acts
-whether or not the clock enable is on, and set or preset flip-flops start at 1.
+### At 1 MHz and 25 MHz
+
+`ICE40Emu` looks up every LUT again on every clock, which is enough for 1 kHz. Above that
+the placed netlist is first translated into a WebAssembly program, in the browser. It is
+still the same LUT4s and flip-flops: each LUT becomes the few logic operations of its
+truth table, and the wires between them disappear. LUTs whose result cannot matter on
+this clock are skipped: those that only feed flip-flops whose clock enable is 0, and
+those fed only by flip-flops that were not enabled. Designs with derived, gated or
+falling-edge clocks stay on `ICE40Emu`, correct but slower; the console says so.
 
 ---
 
@@ -379,12 +408,9 @@ original Verilog: 24 designs, pseudo-random inputs, every output compared after
 every clock cycle. The set covers counters, shift registers, state machines, UART
 transmit and receive, memories, arithmetic, asynchronous resets and a small CPU.
 
-The Gowin path was checked against the iCE40 path: each design synthesized both with
-`synth_gowin` and with `synth_ice40`, both netlists run with the same pseudo-random
-inputs, every output compared every cycle. 17 designs: synchronous and asynchronous
-set and reset with and without enable, falling-edge clocks, initial values, adders,
-subtractors and comparators (ALU modes), wide multiplexers, a multiplier, a state
-machine, and the Tang Nano 9K examples. No difference.
+The fast engine was compared with this engine on the clocked built-in examples, on test
+designs with random inputs and on a PicoRV32 processor: every pin after every clock, and
+every net after every run.
 
 ---
 
@@ -394,6 +420,7 @@ machine, and the Tang Nano 9K examples. No difference.
 softfpga/
 ├── index.html          ← the app: HTML, CSS, JS in one file, no build step
 ├── yosys-0.66.1164.js   ← Yosys (YoWASP build), packed; loaded when Synthesize is pressed
+├── codemirror.bundle.js← CodeMirror 6, the editor
 ├── elk.bundled.js      ← ELK graph layout, used by the Schematic tab
 ├── netlistsvg.bundle.js← netlistsvg, draws the Schematic tab
 ├── README.md
@@ -409,10 +436,22 @@ straight from disk. The release is fixed on purpose: the latest YoWASP build has
 grown to 79 MB and changes without notice, and 0.66.1164 is the one the engine was
 verified with.
 
-Keep the four files together (`index.html`, `yosys-0.66.1164.js`, `elk.bundled.js`,
-`netlistsvg.bundle.js`). If `yosys-0.66.1164.js` is missing, softfpga says so in the
-console and downloads the same release from the jsDelivr CDN instead. Without the
-other two, everything works except the Schematic tab.
+Keep the files together (`index.html`, `yosys-0.66.1164.js`, `codemirror.bundle.js`,
+`elk.bundled.js`, `netlistsvg.bundle.js`). If `yosys-0.66.1164.js` is missing, softfpga says so in the
+console and downloads the same release from the jsDelivr CDN instead. Without
+`codemirror.bundle.js` the editor is a plain text box; without the other two, everything
+works except the Schematic tab.
+
+---
+
+## Browser requirements
+
+A desktop browser is recommended; the layout is made for a wide screen.
+
+Synthesis needs a browser from 2025 or later: **Chrome or Edge 137, Firefox 131,
+Safari 18.4** (on an iPhone or iPad: **iOS 18.4**), or newer. The Yosys build that
+softfpga uses relies on a recent WebAssembly feature; an older browser is told so
+when Synthesize is pressed. Everything else works in older browsers too.
 
 ---
 
@@ -420,14 +459,12 @@ other two, everything works except the Schematic tab.
 
 softfpga models the **chip's logic fabric** (real LUT4s, real flip-flops, real
 Yosys synthesis). Its own teaching board is not a commercial one, and its pin
-numbers are not the pins of an iCE40 package; the iCEBreaker and Tang Nano 9K
-boards use the real ones.
+numbers are not the pins of an iCE40 package; the iCEBreaker board uses the real ones.
 
 Not modeled: signal timing and propagation delay, physical placement and routing,
 block RAM, DSP blocks, PLLs, tri-state and bidirectional pins, latches, and
 bitstream generation. Memories are built from flip-flops, so keep them small.
-The board clock is 1 kHz; designs that divide a MHz clock need a smaller divider here.
-On the Tang Nano 9K, multipliers are built from LUTs and ALUs instead of DSP blocks.
+The board clock is 1 kHz, 1 MHz or 25 MHz; a design for a faster clock needs a smaller divider here.
 
 ---
 
@@ -440,13 +477,13 @@ On the Tang Nano 9K, multipliers are built from LUTs and ALUs instead of DSP blo
 - [x] Schematic of the synthesized circuit, as gates or RTL
 - [x] Two-file designs (`.v` + `.cst`): new, open, save
 - [x] Logic analyzer on the board pins
-- [ ] UART terminal on two board pins
+- [x] UART terminal on two board pins
 - [ ] Waveform (VCD) export
-- [ ] Real-time clock (MHz range)
+- [x] 1 MHz and 25 MHz clocks
+- [x] VGA monitor
 - [ ] Block RAM emulation
 - [x] A real board: iCEBreaker, with its pin file and examples
-- [x] A second real board: Tang Nano 9K (Gowin GW1NR-9C), with Gowin synthesis
-- [ ] Open a netlist from Gowin IDE (`.vg`) and run it on the Tang Nano 9K
+- [ ] A second real board: Tang Nano 9K
 
 **Out of scope: bitstream generation.** softfpga is for people who do not have a
 board. If you have one, use the vendor's free tools to build and load the
@@ -466,7 +503,7 @@ the pin constraints, and the habit of checking the design with a logic analyzer.
   title   = {softfpga: A browser-based iCE40 FPGA emulator},
   year    = {2026},
   url     = {https://github.com/senolgulgonul/softfpga},
-  version = {2.29}
+  version = {2.36}
 }
 ```
 
@@ -482,6 +519,8 @@ The iCEBreaker is an open-hardware board by [1BitSquared](https://1bitsquared.co
 The `full_adder_1bit` and `cmp_1bit` examples are from
 [icebreaker-verilog-examples](https://codeberg.org/icebreaker-fpga/icebreaker-verilog-examples)
 by Albin Söderqvist (ISC license), included unchanged with their license text.
+
+The editor is [CodeMirror 6](https://codemirror.net/) by Marijn Haverbeke and others (MIT license).
 
 The Schematic tab is drawn by [netlistsvg](https://github.com/nturley/netlistsvg)
 by Neil Turley (MIT license) with the [ELK](https://github.com/kieler/elkjs) layout
