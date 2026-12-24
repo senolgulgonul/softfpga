@@ -462,7 +462,7 @@ button.file-tab.active {
 
 <header>
   <div class="logo">soft<span>fpga</span></div>
-  <span class="ver">v2.39</span>
+  <span class="ver">v2.40</span>
   <span style="font-size:11px;color:var(--muted)"><span class="status-dot" id="sdot"></span><span id="stxt">idle</span></span>
 </header>
 
@@ -3673,6 +3673,10 @@ function synSetSource(src, chip) {
 }
 window.synSetMode = function(m) {
   syn.mode = m === 'rtl' || m === 'chip' ? m : 'gates';
+  // While a drawing is made the page cannot react. If this click is handled and the drawing is
+  // still not there a moment later, it was stopped: give it up and draw what is asked for now.
+  const c = syn.cancel;
+  if (c) setTimeout(() => { if (syn.cancel === c) c(); }, 1500);
   if (syn.cache[syn.mode] && syn.cache[syn.mode].error) syn.cache[syn.mode] = null;      // pressing the view again is another try
   synRender();
 }
@@ -3697,6 +3701,11 @@ function synFit() {
 }
 function synShow(res) {
   const area = document.getElementById('syn-area'); if (!area) return;
+  if (res.tooBig) {
+    synEmpty(`This view of the design has <b>${res.tooBig} cells</b>, too many to draw (the limit is ${SYN_MAX}).<br>`
+      + (syn.mode === 'rtl' ? '' : 'Choose <b>RTL</b>: it has the fewest blocks.'));
+    synStat(''); return;
+  }
   if (res.error) { synEmpty('<b>Schematic error</b><pre>' + synEsc(res.error) + '</pre>'); synStat(''); return; }
   area.innerHTML = res.svg;
   syn.svg = area.querySelector('svg');
@@ -3708,10 +3717,16 @@ function synShow(res) {
 // large design it can fail (memory) or be stopped (the browser offers it) without telling us.
 // A timer finds that out: it cannot run while the layout runs. If it does run, second after
 // second, and there is no drawing, the layout is dead.
+const SYN_MAX = 1500;                      // cells. PicoRV32 as gates has 8047: laying that out used up 7 GB of memory
 function synLayout(netlist) {
+  const mods = Object.values(netlist.modules || {});             // only the top module is drawn
+  const top = mods.find(m => m.attributes && parseInt(String(m.attributes.top || '0'), 2) === 1) || mods[0];
+  const n = top ? Object.keys(top.cells || {}).length : 0;
+  if (n > SYN_MAX) return Promise.reject(Object.assign(new Error(), { tooBig: n }));
   return new Promise((resolve, reject) => {
+    syn.cancel = () => end(reject, new Error('The drawing was stopped.'));
     let ticks = 0, last = performance.now();
-    const end = (f, x) => { clearInterval(timer); window.removeEventListener('error', failed); f(x); };
+    const end = (f, x) => { clearInterval(timer); window.removeEventListener('error', failed); syn.cancel = null; f(x); };
     const hint = '\n\nA large design may be too much for this view. RTL has the fewest blocks. Press a view button to try again.';
     const failed = (e) => { if (!/index\.html/.test(e.filename || '')) end(reject, new Error('The drawing failed: ' + (e.message || 'unknown error') + hint)); };
     const timer = setInterval(() => {
@@ -3743,6 +3758,7 @@ async function synRender() {
     return;
   }
   const mode = syn.mode, src = syn.src;
+  if (syn.busy) { synEmpty('Drawing. A large design takes a while, and the page waits for it.'); synStat('drawing…'); }
   if (syn.cache[mode]) { synShow(syn.cache[mode]); return; }
   if (mode === 'chip') {
     if (!syn.chip) { synEmpty(`Press <b>⚡ Synthesize</b> to see the cells of the ${synEsc(board.chip)} that your design is made of.`); synStat(''); return; }
@@ -3770,7 +3786,7 @@ async function synRender() {
       const summary = Object.entries(cells).sort().map(([k, v]) => v + '×' + k).join('  ');
       const svg = await synLayout(one);
       res = { svg, stat: `Chip (${syn.chip.name})` + (summary ? '  ·  ' + summary : '  ·  wires only') };
-    } catch (e) { res = { error: (e && e.message) || String(e) }; }
+    } catch (e) { res = { error: (e && e.message) || String(e), tooBig: e && e.tooBig }; }
     syn.busy = false;
     if (syn.src === src) syn.cache.chip = res;
     synRender();
@@ -3811,7 +3827,7 @@ async function synRender() {
     res = { svg, stat: (mode === 'gates' ? 'Gates' : 'RTL') + (summary ? '  ·  ' + summary : '  ·  wires only') + (latch ? '   ⚠ latch inferred — check for a missing else/default' : '') };
   } catch (e) {
     const lines = logBuf.replace(/\x1b\[[0-9;]*m/g, '').split('\n').map(l => l.replace(/null/g, '').trim()).filter(l => /error/i.test(l)).slice(0, 6).join('\n');
-    res = { error: lines || (e && e.message) || String(e) };
+    res = { error: lines || (e && e.message) || String(e), tooBig: e && e.tooBig };
   }
   syn.busy = false;
   if (syn.src === src) syn.cache[mode] = res;                // the design did not change meanwhile

@@ -329,8 +329,8 @@ vector file (`name_rtl.svg`). The drawing
 is made after each successful Synthesize; the bar shows how many cells of each
 kind the circuit has. softfpga and VeriSim use the same Yosys release, the same
 scripts and the same drawing libraries, so the same design gives the same
-schematic in both. A large design can keep the page busy for minutes in Gates or Chip; if
-the browser stops the drawing, the tab says so and a view button tries again. Gates and RTL are readable views of the same logic; Chip is the
+schematic in both. Views of more than 1500 cells are not drawn: laying them out can use up
+the memory of the computer. Gates and RTL are readable views of the same logic; Chip is the
 netlist the emulator runs.
 
 ---
@@ -598,7 +598,7 @@ the pin constraints, and the habit of checking the design with a logic analyzer.
   title   = {softfpga: A browser-based iCE40 FPGA emulator},
   year    = {2026},
   url     = {https://github.com/senolgulgonul/softfpga},
-  version = {2.39}
+  version = {2.40}
 }
 ```
 
