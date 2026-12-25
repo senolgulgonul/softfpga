@@ -466,7 +466,7 @@ button.file-tab.active {
 
 <header>
   <div class="logo">soft<span>fpga</span></div>
-  <span class="ver">v2.42</span>
+  <span class="ver">v2.43</span>
   <span style="font-size:11px;color:var(--muted)"><span class="status-dot" id="sdot"></span><span id="stxt">idle</span></span>
 </header>
 
@@ -2412,14 +2412,14 @@ function runFrame() {
   if (fast.eng) { runFast(now); return; }
   let due = Math.floor((now - lastFrame) * CLOCK_HZ / 1000);
   if (due < 1) return;
-  if (due > MAX_CYCLES_PER_FRAME) { due = MAX_CYCLES_PER_FRAME; lastFrame = now; }
+  if (due > MAX_CYCLES_PER_FRAME) { snd.lost += due - MAX_CYCLES_PER_FRAME; due = MAX_CYCLES_PER_FRAME; lastFrame = now; }
   else lastFrame += due * 1000 / CLOCK_HZ;
   const frame = frameStart();
   for (let i = 0; i < due; i++) {
     boardTick();
     laSample();
     frameTick(frame);
-    if ((i & 7) === 7 && performance.now() - now > (CLOCK_HZ > 1000 ? 20 : 40)) { lastFrame = performance.now(); break; }   // a big design on a slow machine: slow motion, not a frozen page
+    if ((i & 7) === 7 && performance.now() - now > (CLOCK_HZ > 1000 ? 20 : 40)) { snd.lost += due - i - 1; lastFrame = performance.now(); break; }   // a big design on a slow machine: slow motion, not a frozen page
   }
   setCycle(emu.cycle);
   renderLEDs(frameEnd(frame));
@@ -2467,7 +2467,9 @@ function fastPrepare() {
 function runFast(now) {
   let due = Math.floor((now - lastFrame) * CLOCK_HZ / 1000);
   if (due < CLOCK_HZ * 0.02) return;                                   // about 40 screen updates a second
-  if (due > CLOCK_HZ * 0.06) { due = CLOCK_HZ * 0.06; lastFrame = now; }
+  // After a pause of the page only a little is caught up. With sound more, or its pitch would change.
+  const most = Math.floor(CLOCK_HZ * (snd.on ? 0.25 : 0.06));
+  if (due > most) { snd.lost += due - most; due = most; lastFrame = now; }
   else lastFrame += due * 1000 / CLOCK_HZ;
   const e = fast.eng, frame = frameStart();
   const txBit = uart.tx === null ? -1 : la.chans.findIndex(c => c.net === uart.tx);
@@ -2486,7 +2488,10 @@ function runFast(now) {
     laWords(w, n);
     vgaFeed(w, n); sndFeed(w, n);
     due -= n;
-    if (performance.now() - now > 35) { lastFrame = now; break; }      // slower than the clock: slow motion, not a frozen page
+    if (performance.now() - now > 35) {                                // slower than the clock: slow motion, not a frozen page
+      if (snd.on) lastFrame -= due * 1000 / CLOCK_HZ; else lastFrame = now;      // with sound the rest is still due
+      break;
+    }
   }
   e.store();
   setCycle(emu.cycle);
@@ -3583,7 +3588,7 @@ function vgaInit() { if (window.ResizeObserver) new ResizeObserver(vgaFit).obser
 // ══════════════════════════════════════════════════════════════
 const SND_LEAD = 0.1;                                // seconds of sound kept ready
 const snd = {
-  on: false, spk: -1, i2s: null, ctx: null, gain: null, next: 0, skip: false, wait: 0, from: 0, dead: false, pace: 1,
+  on: false, spk: -1, i2s: null, ctx: null, gain: null, next: 0, skip: false, slow: false, lost: 0, t0: 0, wait: 0, from: 0, dead: false, pace: 1,
   L: new Float32Array(16384), R: new Float32Array(16384), n: 0,      // samples made, not yet played
   scope: new Float32Array(4096), sp: 0, dirty: false,
 };
@@ -3681,7 +3686,7 @@ function sndStart() {
     } catch (e) { snd.ctx = null; log('No sound: ' + e.message, 'warn'); return; }
   }
   if (snd.ctx.state === 'suspended') snd.ctx.resume();
-  snd.next = 0; snd.n = 0; snd.pace = 1; snd.skip = false;
+  snd.next = 0; snd.n = 0; snd.pace = 1; snd.skip = false; snd.slow = false; snd.lost = 0; snd.t0 = performance.now();
   snd.wait = snd.dead ? 0 : performance.now() + 2000; snd.from = snd.ctx.currentTime;
 }
 
@@ -3703,8 +3708,12 @@ function sndFlush() {
   s.n = 0;
   if (running) {
     // a design slower than its clock: the sound is stretched, lower but without gaps
-    const p = CLOCK_HZ > 1000 && speed.hz ? speed.hz / CLOCK_HZ : 1;
-    s.pace = p > 0.97 ? 1 : Math.max(0.01, p);
+    const t = performance.now(), dt = t - s.t0;
+    if (dt > 500) {
+      const p = 1 - s.lost * 1000 / (dt * CLOCK_HZ), slow = p < 0.97;
+      if (slow === s.slow) s.pace = slow ? Math.max(0.01, p) : 1;    // twice in a row: not just a moment
+      s.slow = slow; s.t0 = t; s.lost = 0;
+    }
     if (s.ctx && s.ctx.state === 'running' && n) {
       const now = s.ctx.currentTime;
       if (s.next < now + 0.005) s.next = now + SND_LEAD;             // the first samples, or the page was busy for too long
