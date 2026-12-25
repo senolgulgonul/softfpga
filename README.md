@@ -37,6 +37,8 @@ Every peripheral sits on a numbered pin.
 | 21, 22 | VGA red, bit 0 and bit 1                    | output    |
 | 23, 24 | VGA green, bit 0 and bit 1                  | output    |
 | 25, 26 | VGA blue, bit 0 and bit 1                   | output    |
+| 27     | speaker, one pin                            | output    |
+| 28, 29, 30 | I2S sound: bclk, lrck, din              | output    |
 
 Pins 8–15 each drive one LED and one segment of the single 7-segment digit:
 
@@ -221,8 +223,8 @@ The toolbar follows the order of the work:
 The blue button is always the next step: Synthesize, then Place & Route, then
 Run. Editing a file moves it back to the step that has to be redone.
 
-**Save** writes the file of the open tab. The bottom panel has five tabs:
-**Console**, **Logic analyzer**, **UART**, **VGA** and **Schematic**.
+**Save** writes the file of the open tab. The bottom panel has six tabs:
+**Console**, **Logic analyzer**, **UART**, **VGA**, **Sound** and **Schematic**.
 
 ---
 
@@ -277,8 +279,8 @@ terminal goes to the design on **RX**.
   (104 cycles per bit), 19200, 38400, 57600 and 115200; at 25 MHz the default is 115200
   (217 cycles per bit).
 - **Typing.** Press Run, click in the terminal and type. Enter sends a line feed (10). The arrow keys send
-  three bytes, `ESC [ A` to `ESC [ D`, as serial terminals do. While the VGA tab is open,
-  the keyboard goes to RX as well, so a game can be played with it.
+  three bytes, `ESC [ A` to `ESC [ D`, as serial terminals do. While the VGA or the Sound tab is open,
+  the keyboard goes to RX as well, so a game or a piano can be played with it.
 - **Wrong baud rate.** The terminal prints what it decodes, as a real one does, and
   counts the letters whose stop bit is not 1. A byte that is not a printable letter is
   shown in hex, for example `<07>`; a carriage return is ignored.
@@ -304,6 +306,25 @@ that does not reach 25 MHz shows fewer frames per second; the tab gives the real
 seconds, slow enough to watch the lines being drawn. The mode is recognised by the
 length of a line; with any other length the tab shows the length it measured.
 The colors must be 0 outside the visible part.
+
+---
+
+## Sound
+
+The softfpga board makes sound in two ways. Press **Run** and it plays; the **Sound** tab
+shows the wave.
+
+- **Speaker, pin 27.** A small speaker on one pin. A pin is only 0 or 1, so the sound is a
+  square wave: turn the pin over every `CLK_HZ / (2 * frequency)` clocks. For 440 Hz at 1 MHz
+  that is 1136 clocks. A pin that switches much faster (PWM) is heard as its average.
+- **I2S, pins 28-30.** An audio amplifier chip as on many boards, for any wave, in stereo.
+  `bclk` is the bit clock and `lrck` tells the side, 0 = left, 1 = right. A word has 16 bits or
+  more, the most significant bit first, and starts one `bclk` after the edge of `lrck`. The bits
+  are taken at the rising edge of `bclk`. The sample rate is the rate of `lrck`.
+
+Use the 1 MHz clock. With 128 clocks per sample it gives 7812 samples per second, about the
+quality of a telephone. A design that does not reach its clock speed sounds slower and lower,
+and the tab says so. The sound comes about 0.1 s after the pins.
 
 ---
 
@@ -415,6 +436,14 @@ The Examples menu is grouped, and each example is two files (`name.v`, `name.cst
 **VGA 640x480** (25 MHz clock): the same three designs with the standard timing,
 `vga640_bars`, `vga640_ball` and `vga640_pong` (UART at 115200 baud).
 
+**Sound** (1 MHz clock)
+
+| Example       | Demonstrates                                                       |
+| ------------- | ------------------------------------------------------------------ |
+| speaker_tune  | A square wave on the speaker pin plays the "Ode to Joy"            |
+| speaker_piano | A piano: the keys a to k play C4 to C5 over UART RX (Sound tab)    |
+| i2s_chord     | Sine waves from a table over I2S; switches add the notes of a chord |
+
 **RISC-V** (1 MHz clock; open the UART tab)
 
 | Example         | Demonstrates                                                         |
@@ -459,6 +488,8 @@ Verilog source
   │  read_verilog design.v; synth_ice40 -nocarry -nobram -flatten; write_json
   │
   │  (a .sv file: read_slang instead of read_verilog)
+  │  (iCE40: signed comparisons are first made unsigned; Yosys 0.66 maps those of up
+  │   to 4 bits with a constant, such as a > -3, to wrong LUTs)
   │  (Tang Nano 9K: synth_gowin -nobram -nolutram -nodsp -noiopads)
   │
   ▼  yosysJsonToNetlist()
@@ -599,6 +630,7 @@ On the Tang Nano 9K, multipliers are built from LUTs and ALUs instead of DSP blo
 - [ ] Waveform (VCD) export
 - [x] 1 MHz and 25 MHz clocks
 - [x] VGA monitor
+- [x] Sound: a speaker pin and I2S
 - [ ] Block RAM emulation
 - [x] A real board: iCEBreaker, with its pin file and examples
 - [x] A second real board: Tang Nano 9K (Gowin GW1NR-9C), with Gowin synthesis
@@ -622,7 +654,7 @@ the pin constraints, and the habit of checking the design with a logic analyzer.
   title   = {softfpga: A browser-based iCE40 FPGA emulator},
   year    = {2026},
   url     = {https://github.com/senolgulgonul/softfpga},
-  version = {2.41}
+  version = {2.42}
 }
 ```
 
