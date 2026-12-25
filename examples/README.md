@@ -12,6 +12,7 @@ choose the board and set the **Clock** given below, then Synthesize, Place & Rou
 | [edubos5_cpu123_lab6](edubos5_cpu123_lab6) | A RISC-V CPU from a teaching course runs one instruction every 0.3 s and shows on the LEDs what it does. **Board: Tang Nano 9K** | 1 kHz | board LEDs | 1969 / 653 | Chili.CHIPS, BSD-3-Clause, from [eduBOS5](https://github.com/chili-chips/eduBOS5) |
 | [edubos5_uart](edubos5_uart) | An echo with a 16-byte FIFO, in hardware: what you type comes back; a button pauses it. **Board: Tang Nano 9K** | 25 MHz | UART, 115200 baud | 585 / 382 | Chili.CHIPS, BSD-3-Clause, from [eduBOS5](https://github.com/chili-chips/eduBOS5) |
 | [edubos5_flight](edubos5_flight) | A small game without a CPU: fly a ball through the gap of a pipe, with the arrow-up key | 1 MHz | VGA | 451 / 115 | Chili.CHIPS, BSD-3-Clause, from [eduBOS5](https://github.com/chili-chips/eduBOS5) |
+| [edubos5_i2s](edubos5_i2s) | A note over I2S: the switches choose the note and the loudness | 1 MHz | Sound | 380 / 284 | Chili.CHIPS, BSD-3-Clause, from [eduBOS5](https://github.com/chili-chips/eduBOS5) |
 | [vga_stripes](vga_stripes) | Moving color stripes, 640x480 | 25 MHz | VGA | 73 / 35 | Uri Shaked, Apache-2.0, from the [Tiny Tapeout VGA Playground](https://vga-playground.com/) |
 | [xmas_tree](xmas_tree) | A Christmas tree with snow and blinking lights, 640x480 | 25 MHz | VGA | 655 / 95 | Alexander Co Abad, Apache-2.0 |
 
@@ -42,6 +43,10 @@ falls in slow motion.
   and the keyboard. Three numbers of the game are changed for the smaller
   screen (smaller ball, slower pipe, higher jump). It computes in 640x480, and every 4th pixel
   of every 4th line is shown (160x120), so that it runs at 40 frames per second.
+
+- **edubos5_i2s**: the files of the lab joined into one. The clock is 1 MHz instead of 108 MHz, so
+  there are 7812 samples per second instead of 48 214. A `board` module and the same PLL
+  replacement were added.
 
 ## Licenses
 

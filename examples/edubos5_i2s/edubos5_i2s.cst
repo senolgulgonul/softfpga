@@ -1,0 +1,14 @@
+IO_LOC "clk" 16;
+IO_LOC "sw[0]" 0;
+IO_LOC "sw[1]" 1;
+IO_LOC "led[0]" 8;
+IO_LOC "led[1]" 9;
+IO_LOC "led[2]" 10;
+IO_LOC "led[3]" 11;
+IO_LOC "led[4]" 12;
+IO_LOC "led[5]" 13;
+
+// I2S amplifier
+IO_LOC "bclk" 28;
+IO_LOC "lrck" 29;
+IO_LOC "din"  30;
