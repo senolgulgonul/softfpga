@@ -252,6 +252,9 @@ waveforms against time.
   the same), drag pans back through the recording, and double-click fits the whole
   recording into the view. While the view shows the newest cycle it follows the
   clock; scrolled back, it stays put.
+- **Save VCD.** Saves the whole recording of all pins, shown or not, as a `.vcd` file for
+  a waveform viewer such as GTKWave or WaveCrux. A port with several bits becomes a bus.
+  At 1 MHz a full recording is one second long and the file has tens of megabytes.
 - **Size.** Drag the bar between the editor and the bottom panel up or down to
   give the waveforms more room; each tab keeps its own height, and a double-click
   on the bar restores the default. With more pins than fit, the plot scrolls.
@@ -627,7 +630,7 @@ On the Tang Nano 9K, multipliers are built from LUTs and ALUs instead of DSP blo
 - [x] Two-file designs (`.v` + `.cst`): new, open, save
 - [x] Logic analyzer on the board pins
 - [x] UART terminal on two board pins
-- [ ] Waveform (VCD) export
+- [x] Waveform (VCD) export
 - [x] 1 MHz and 25 MHz clocks
 - [x] VGA monitor
 - [x] Sound: a speaker pin and I2S
@@ -654,7 +657,7 @@ the pin constraints, and the habit of checking the design with a logic analyzer.
   title   = {softfpga: A browser-based iCE40 FPGA emulator},
   year    = {2026},
   url     = {https://github.com/senolgulgonul/softfpga},
-  version = {2.43}
+  version = {2.44}
 }
 ```
 

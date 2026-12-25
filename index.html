@@ -466,7 +466,7 @@ button.file-tab.active {
 
 <header>
   <div class="logo">soft<span>fpga</span></div>
-  <span class="ver">v2.43</span>
+  <span class="ver">v2.44</span>
   <span style="font-size:11px;color:var(--muted)"><span class="status-dot" id="sdot"></span><span id="stxt">idle</span></span>
 </header>
 
@@ -523,6 +523,7 @@ button.file-tab.active {
           <button onclick="laZoom(2)" title="Zoom out: show twice as many cycles">−</button>
           <button onclick="laZoom(0.5)" title="Zoom in: show half as many cycles">+</button>
           <span id="la-span" class="la-span">1.000 s shown</span>
+          <button onclick="laSaveVcd()" title="Save the whole recording of all pins as a VCD file, for GTKWave, WaveCrux or another waveform viewer">Save VCD</button>
           <span id="la-read" class="la-read"></span>
           <span class="la-hint">scroll = zoom · drag = pan · click = marker · double-click = fit</span>
         </div>
@@ -3094,6 +3095,58 @@ function laBuses(row) {
     out.push(`${name}=0x${val.toString(16).padStart(Math.ceil((hi - lo + 1) / 4), '0')}`);
   }
   return out.join('  ');
+}
+
+// ── VCD ──
+// The whole recording of all pins, shown or not, as a Value Change Dump (IEEE 1364), the file
+// format that waveform viewers read. Times are nanoseconds since power-up. A port with all its
+// bits on pins becomes one bus. The clock is drawn as here: high in the first half of a cycle.
+function laVcd(scope) {
+  const n = la.samples.length, period = 1e9 / CLOCK_HZ, half = period / 2;
+  const sigs = [], ports = new Map();
+  la.chans.forEach((c, i) => {
+    const m = c.name.match(/^(.*)\[(\d+)\]$/), key = m ? m[1] : c.name;
+    if (!ports.has(key)) ports.set(key, []);
+    ports.get(key).push({ ch: i, bit: m ? +m[2] : null, kind: c.kind });
+  });
+  for (const [name, b] of ports) {
+    b.sort((x, y) => y.bit - x.bit);                                    // the highest bit first
+    const hi = b[0].bit, lo = b[b.length - 1].bit;
+    if (b.length > 1 && hi - lo + 1 === b.length) sigs.push({ ref: `${name} [${hi}:${lo}]`, chs: b.map(x => x.ch) });
+    else for (const x of b) sigs.push({ ref: x.bit === null ? name : `${name} [${x.bit}]`, chs: [x.ch], clk: x.kind === 'clk' });
+  }
+  sigs.forEach((g, i) => { g.id = String.fromCharCode(33 + i); g.mask = g.chs.reduce((m, c) => m | 1 << c, 0); });
+  const clk = sigs.filter(g => g.clk), data = sigs.filter(g => !g.clk);
+  const up = clk.map(g => '1' + g.id + '\n').join(''), down = clk.map(g => '0' + g.id + '\n').join('');
+  const value = (g, w) => g.chs.length === 1 ? ((w >>> g.chs[0]) & 1) + g.id + '\n'
+    : 'b' + g.chs.map(c => (w >>> c) & 1).join('') + ' ' + g.id + '\n';
+
+  const parts = [];
+  let out = `$date ${new Date().toISOString()} $end\n$version softfpga $end\n$timescale 1 ns $end\n$scope module ${scope} $end\n`
+    + sigs.map(g => `$var wire ${g.chs.length} ${g.id} ${g.ref} $end\n`).join('') + '$upscope $end\n$enddefinitions $end\n';
+  let old = la.samples.at(0);
+  out += `#${la.base * period}\n$dumpvars\n` + (la.base ? up : down) + data.map(g => value(g, old)).join('') + '$end\n';
+  if (clk.length && la.base) out += `#${la.base * period + half}\n` + down;
+  for (let i = 1; i < n; i++) {
+    const w = la.samples.at(i), diff = w ^ old, t = (la.base + i) * period;
+    let ch = '';
+    if (diff) { for (const g of data) if (diff & g.mask) ch += value(g, w); old = w; }
+    if (clk.length) out += '#' + t + '\n' + up + ch + '#' + (t + half) + '\n' + down;
+    else if (ch) out += '#' + t + '\n' + ch;
+    if (out.length > 1 << 20) { parts.push(new Blob([out])); out = ''; }
+  }
+  parts.push(out + '#' + (la.base + n) * period + '\n');
+  return new Blob(parts, { type: 'text/plain' });
+}
+
+window.laSaveVcd = function() {
+  if (!la.chans.length || la.samples.length < 2) { log('No waveform to save yet. Press ▶ Run first.', 'warn'); return; }
+  const base = (fnBuf.verilog || 'design.v').replace(/\.[^.]*$/, '');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(laVcd(base.replace(/\W/g, '_')));
+  a.download = base + '.vcd';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
 function laRender() {
