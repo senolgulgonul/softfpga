@@ -9,6 +9,7 @@ choose the board and set the **Clock** given below, then Synthesize, Place & Rou
 | Example | What it does | Clock | Tab | LUTs / FFs | Author and license |
 | ------- | ------------ | ----- | --- | ---------- | ------------------ |
 | [picorv32_hello](picorv32_hello) | A RISC-V processor prints "Hello", slow enough to read every bit in the logic analyzer | 1 kHz | UART, 100 baud | 1673 / 649 | [PicoRV32](https://github.com/YosysHQ/picorv32) by Claire Xenia Wolf, ISC |
+| [serv_primes](serv_primes) | SERV, the bit-serial RISC-V CPU: it works on one bit per clock. It says hello and prints the prime numbers up to 1000. **Board: Tang Nano 9K** | 1 MHz | UART, 9600 baud | 2174 / 1291 | [SERV](https://github.com/olofk/serv) by Olof Kindgren, ISC |
 | [edubos5_cpu123_lab6](edubos5_cpu123_lab6) | A RISC-V CPU from a teaching course runs one instruction every 0.3 s and shows on the LEDs what it does. **Board: Tang Nano 9K** | 1 kHz | board LEDs | 1969 / 653 | Chili.CHIPS, BSD-3-Clause, from [eduBOS5](https://github.com/chili-chips/eduBOS5) |
 | [edubos5_uart](edubos5_uart) | An echo with a 16-byte FIFO, in hardware: what you type comes back; a button pauses it. **Board: Tang Nano 9K** | 25 MHz | UART, 115200 baud | 585 / 382 | Chili.CHIPS, BSD-3-Clause, from [eduBOS5](https://github.com/chili-chips/eduBOS5) |
 | [edubos5_flight](edubos5_flight) | A small game without a CPU: fly a ball through the gap of a pipe, with the arrow-up key | 1 MHz | VGA | 451 / 115 | Chili.CHIPS, BSD-3-Clause, from [eduBOS5](https://github.com/chili-chips/eduBOS5) |
@@ -47,6 +48,10 @@ falls in slow motion.
 - **edubos5_i2s**: the files of the lab joined into one. The clock is 1 MHz instead of 108 MHz, so
   there are 7812 samples per second instead of 48 214. A `board` module and the same PLL
   replacement were added.
+
+- **serv_primes**: the SERV files are unchanged. The `top` module with the program, the UART and
+  the LEDs is ours. SERV itself is tiny; most of the logic here is its 32 registers, which
+  a real board keeps in one block RAM.
 
 ## Licenses
 
