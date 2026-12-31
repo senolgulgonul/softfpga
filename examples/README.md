@@ -16,6 +16,7 @@ choose the board and set the **Clock** given below, then Synthesize, Place & Rou
 | [edubos5_i2s](edubos5_i2s) | A note over I2S: the switches choose the note and the loudness | 1 MHz | Sound | 380 / 284 | Chili.CHIPS, BSD-3-Clause, from [eduBOS5](https://github.com/chili-chips/eduBOS5) |
 | [vga_stripes](vga_stripes) | Moving color stripes, 640x480 | 25 MHz | VGA | 73 / 35 | Uri Shaked, Apache-2.0, from the [Tiny Tapeout VGA Playground](https://vga-playground.com/) |
 | [xmas_tree](xmas_tree) | A Christmas tree with snow and blinking lights, 640x480 | 25 MHz | VGA | 655 / 95 | Alexander Co Abad, Apache-2.0 |
+| [merry_christmas](merry_christmas) | A musical Christmas card: falling snow, and lights that change with every note of "We Wish You a Merry Christmas". Switch sw0 turns it into a New Year card | 1 MHz | VGA | 657 / 78 | Senol Gulgonul, MIT |
 
 The board is the softfpga board unless the table says otherwise.
 
@@ -23,6 +24,10 @@ The board is the softfpga board unless the table says otherwise.
 
 The Christmas tree does not reach 25 MHz in the browser: the picture is correct, but the snow
 falls in slow motion.
+
+![Christmas card on the softfpga VGA monitor](merry_christmas/merry_christmas.png)
+
+The Christmas card has a smaller picture, 160x120, and runs at full speed with sound.
 
 ## What was changed for softfpga
 
